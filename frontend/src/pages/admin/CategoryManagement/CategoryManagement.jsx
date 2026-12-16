@@ -1,8 +1,8 @@
-import { useEffect, useState, useContext } from "react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import "./CategoryManagement.css";
 import { categoriesApi } from "@/lib/api/categories.api";
-import { ShopContext } from "@/context/ShopContext";
+import { useShop } from "@/hooks/useShop";
 
 const defaultForm = {
   name: "",
@@ -12,7 +12,7 @@ const defaultForm = {
 };
 
 const CategoryManagement = () => {
-  const { refreshCategories } = useContext(ShopContext);
+  const { refreshCategories } = useShop();
   const [categories, setCategories] = useState([]);
   const [form, setForm] = useState(defaultForm);
   const [submitting, setSubmitting] = useState(false);

@@ -1,20 +1,20 @@
-import { useState, useEffect, useContext, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import "./Navbar.css";
 import logo from "@/assets/shop/logo.png";
 import cart_icon from "@/assets/shop/cart_icon.png";
 import nav_dropdown from "@/assets/shop/nav_dropdown.png";
-import { ShopContext } from "@/context/ShopContext";
-import { useAuth } from "@/context/AuthContext";
-import { useSocket } from "@/context/SocketContext";
+import { useShop } from "@/hooks/useShop";
+import { useAuth } from "@/hooks/useAuth";
+import { useNotifications } from "@/hooks/useNotifications";
 import { productsApi } from "@/lib/api/products.api";
 
 const Navbar = () => {
   const [menu, setMenu] = useState("shop");
-  const { user, getTotalCartItems, wishlistIds } = useContext(ShopContext);
+  const { user, getTotalCartItems, wishlistIds } = useShop();
   const { isAuthenticated, isAdmin, logout } = useAuth();
-  const { notifications, unreadCount, markAllRead } = useSocket();
+  const { notifications, unreadCount, markAllRead } = useNotifications();
   const location = useLocation();
   const menuRef = useRef(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);

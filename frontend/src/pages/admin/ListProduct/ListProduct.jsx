@@ -1,12 +1,12 @@
-import { useEffect, useState, useContext } from "react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import "./ListProduct.css";
 import cross_icon from "@/assets/admin/cross_icon.png";
 import { productsApi } from "@/lib/api/products.api";
-import { ShopContext } from "@/context/ShopContext";
+import { useShop } from "@/hooks/useShop";
 
 const ListProduct = () => {
-  const { refreshProducts } = useContext(ShopContext);
+  const { refreshProducts } = useShop();
   const [allproducts, setAllProducts] = useState([]);
 
   const fetchAllProducts = async () => {

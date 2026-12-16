@@ -1,8 +1,8 @@
-import { useState, useContext, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import "./CartItems.css";
-import { ShopContext } from "@/context/ShopContext";
+import { useShop } from "@/hooks/useShop";
 import remove_icon from "@/assets/shop/cart_cross_icon.png";
 
 const CartItems = () => {
@@ -20,7 +20,7 @@ const CartItems = () => {
     getTotalCartAmount,
     getDiscountAmount,
     getFinalCartAmount,
-  } = useContext(ShopContext);
+  } = useShop();
 
   const [promoCode, setPromoCode] = useState("");
   const [applying, setApplying] = useState(false);

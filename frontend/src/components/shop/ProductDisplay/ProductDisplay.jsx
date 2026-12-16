@@ -1,12 +1,12 @@
-import { useContext, useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import toast from "react-hot-toast";
 import { FaStar, FaHeart, FaRegHeart } from "react-icons/fa";
 import "./ProductDisplay.css";
-import { ShopContext } from "@/context/ShopContext";
-import { useAuth } from "@/context/AuthContext";
+import { useShop } from "@/hooks/useShop";
+import { useAuth } from "@/hooks/useAuth";
 
 const ProductDisplay = ({ product, reviews, totalReviews }) => {
-  const { handleAddToCart, wishlistIds, toggleWishlist } = useContext(ShopContext);
+  const { handleAddToCart, wishlistIds, toggleWishlist } = useShop();
   const { isAuthenticated } = useAuth();
 
   const variants = product.variants || [];

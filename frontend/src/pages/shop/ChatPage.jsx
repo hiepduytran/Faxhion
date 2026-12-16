@@ -2,13 +2,13 @@ import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { chatApi } from "@/lib/api/chat.api";
-import { useAuth } from "@/context/AuthContext";
-import { useSocket } from "@/context/SocketContext";
+import { useAuth } from "@/hooks/useAuth";
+import { useNotifications } from "@/hooks/useNotifications";
 
 const ChatPage = () => {
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
-  const { socket } = useSocket();
+  const { socket } = useNotifications();
 
   const initialRoom = searchParams.get("room") || "";
   const initialShopId = searchParams.get("shopId") || "";

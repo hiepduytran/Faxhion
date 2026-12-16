@@ -1,10 +1,10 @@
-import { useState, useContext } from "react";
+import { useState } from "react";
 import toast from "react-hot-toast";
 import "./AddProduct.css";
 import uploadArea from "@/assets/admin/upload_area.svg";
 import { uploadsApi } from "@/lib/api/uploads.api";
 import { productsApi } from "@/lib/api/products.api";
-import { ShopContext } from "@/context/ShopContext";
+import { useShop } from "@/hooks/useShop";
 
 const defaultProductDetails = {
   name: "",
@@ -17,7 +17,7 @@ const defaultProductDetails = {
 };
 
 const AddProduct = () => {
-  const { refreshProducts, categories } = useContext(ShopContext);
+  const { refreshProducts, categories } = useShop();
   const [image, setImage] = useState(null);
   const [productDetails, setProductDetails] = useState(defaultProductDetails);
   const [submitting, setSubmitting] = useState(false);

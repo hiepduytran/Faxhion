@@ -1,6 +1,6 @@
-import { useContext, useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams } from "react-router-dom";
-import { ShopContext } from "@/context/ShopContext";
+import { useShop } from "@/hooks/useShop";
 import BreadCrum from "@/components/shop/BreadCrums/BreadCrum";
 import ProductDisplay from "@/components/shop/ProductDisplay/ProductDisplay";
 import Description from "@/components/shop/Description/Description";
@@ -8,7 +8,7 @@ import RelatedProducts from "@/components/shop/RelatedProducts/RelatedProducts";
 import { reviewsApi } from "@/lib/api/reviews.api";
 
 const Product = () => {
-  const { all_product } = useContext(ShopContext);
+  const { all_product } = useShop();
   const { productId } = useParams();
   const product = all_product.find((item) => item.id === Number(productId));
 

@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { FaStar } from "react-icons/fa";
 import toast from "react-hot-toast";
 import "./ReviewsBox.css";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/hooks/useAuth";
 import { ordersApi } from "@/lib/api/orders.api";
 import { reviewsApi } from "@/lib/api/reviews.api";
 import { uploadsApi } from "@/lib/api/uploads.api";

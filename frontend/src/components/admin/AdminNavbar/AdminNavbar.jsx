@@ -2,7 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import "./AdminNavbar.css";
 import navLogo from "@/assets/admin/nav-logo.png";
 import navProfile from "@/assets/admin/nav-profile.svg";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/hooks/useAuth";
 
 const AdminNavbar = () => {
   const { user, logout } = useAuth();

@@ -7,7 +7,7 @@
 
 ## 2. Locked Tech Stack (2 Standalone Projects)
 - **Backend (`backend/`):** Express 4 + Node.js, **Prisma ORM 6**, **MongoDB 7 (Docker Replica Set `rs0`)**, **Redis 7**, **BullMQ**, **Socket.io**, JWT Access/Refresh Auth (`bcryptjs` + HttpOnly refresh cookie + `tokenVersion`), RBAC (`CUSTOMER` / `SELLER` / `ADMIN`), Zod request validation, Helmet, Rate Limiting, Multer image uploads (local `upload/images/`), Swagger OpenAPI (`/api/docs`), Global `errorHandler`.
-- **Frontend (`frontend/`):** React 18 + Vite 5, React Router v6 (Storefront + Seller Center + Admin Portal merged in one SPA), Axios (`apiClient` with automatic JWT refresh interceptor), `socket.io-client`, `react-hook-form` + `zod`, `react-hot-toast`.
+- **Frontend (`frontend/`):** React 18 + Vite 5, React Router v6 (lazy-loaded Storefront + Seller Center + Admin Portal merged in one SPA), **Redux Toolkit** (`auth`, `cart`, `notification` slices) + **TanStack Query** (server state cache & invalidation), Axios (`apiClient` with automatic JWT refresh interceptor), `socket.io-client`, `react-hook-form` + `zod`, `react-hot-toast`.
 
 ## 3. Core Commands (Run inside each folder)
 - **Backend (`cd backend`):**

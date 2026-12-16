@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Item from "@/components/shop/Item/Item";
 import { shopsApi } from "@/lib/api/shops.api";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/hooks/useAuth";
 
 const ShopStorefront = () => {
   const { slug } = useParams();

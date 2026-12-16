@@ -5,7 +5,10 @@
 - `src/routes/`: `AppRouter` and `ProtectedRoute` (auth + `ROLES.ADMIN` guard).
 - `src/lib/api/`: Centralized Axios `apiClient` (Bearer token + auto `/auth/refresh` retry) and domain API modules:
   `auth.api.js`, `users.api.js`, `products.api.js`, `categories.api.js`, `coupons.api.js`, `cart.api.js`, `orders.api.js`, `reviews.api.js`, `uploads.api.js`, `shops.api.js`, `flash-sales.api.js`, `chat.api.js`, `notifications.api.js`, `analytics.api.js`.
-- `src/context/`: `AuthContext` (session, login/signup/logout, `isAdmin`), `SocketContext` (Socket.io connection + realtime notifications), `ShopContext` (products, categories, active Flash Sales, variant-aware cart, select-to-checkout, wishlist, multi-layer vouchers).
+- `src/store/`: Redux Toolkit store (`authSlice`, `cartSlice`, `notificationSlice`) for client global state with fine-grained selectors.
+- `src/lib/query/`: TanStack Query (`queryClient`, `queryKeys`, `useCatalogQueries`) for server state caching and invalidation.
+- `src/providers/`: `AppProviders` (`Provider` + `QueryClientProvider` + `AppBootstrap` for auth/cart/Socket.io initialization).
+- `src/hooks/`: Ergonomic hooks (`useAuth`, `useShop`, `useNotifications`) backed by Redux Toolkit + TanStack Query.
 - `src/styles/enterprise-ui.css`: Unified design tokens (`--fx-*`) and Tablet/Mobile responsive breakpoints.
 
 ## 2. Path Aliases & Env

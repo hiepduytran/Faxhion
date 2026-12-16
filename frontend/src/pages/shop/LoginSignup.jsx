@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import "./CSS/LoginSignup.css";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/hooks/useAuth";
 import { authApi } from "@/lib/api/auth.api";
 import { ROLES } from "@/constants/enums";
 

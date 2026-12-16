@@ -1,11 +1,11 @@
-import { useEffect, useState, useContext } from "react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import "../CategoryManagement/CategoryManagement.css";
 import { flashSalesApi } from "@/lib/api/flash-sales.api";
-import { ShopContext } from "@/context/ShopContext";
+import { useShop } from "@/hooks/useShop";
 
 const FlashSaleManagement = () => {
-  const { all_product } = useContext(ShopContext);
+  const { all_product } = useShop();
   const [sales, setSales] = useState([]);
   const [title, setTitle] = useState("Weekend Mega Flash Sale");
   const [hours, setHours] = useState(24);

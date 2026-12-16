@@ -1,4 +1,4 @@
-import { useEffect, useState, useContext } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { shopsApi } from "@/lib/api/shops.api";
@@ -6,7 +6,7 @@ import { productsApi } from "@/lib/api/products.api";
 import { uploadsApi } from "@/lib/api/uploads.api";
 import { ordersApi } from "@/lib/api/orders.api";
 import { couponsApi } from "@/lib/api/coupons.api";
-import { ShopContext } from "@/context/ShopContext";
+import { useShop } from "@/hooks/useShop";
 import { DISCOUNT_TYPE } from "@/constants/enums";
 
 const defaultProductForm = {
@@ -28,7 +28,7 @@ const defaultVoucherForm = {
 };
 
 const SellerDashboard = () => {
-  const { categories, refreshProducts } = useContext(ShopContext);
+  const { categories, refreshProducts } = useShop();
   const [activeTab, setActiveTab] = useState("overview"); // overview | products | orders | vouchers
   const [data, setData] = useState(null);
   const [vouchers, setVouchers] = useState([]);

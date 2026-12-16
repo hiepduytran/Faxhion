@@ -1,8 +1,8 @@
-import { useState, useEffect, useContext, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import "./CSS/Checkout.css";
-import { ShopContext } from "@/context/ShopContext";
+import { useShop } from "@/hooks/useShop";
 import { ordersApi } from "@/lib/api/orders.api";
 import { usersApi } from "@/lib/api/users.api";
 import {
@@ -33,7 +33,7 @@ const Checkout = () => {
     getDiscountAmount,
     getFinalCartAmount,
     removePurchasedKeysFromCart,
-  } = useContext(ShopContext);
+  } = useShop();
 
   const selectedItems = getSelectedCartItems();
   const subtotal = getTotalCartAmount();

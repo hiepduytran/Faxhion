@@ -42,7 +42,8 @@
 - **Admin Analytics Dashboard (`/admin/dashboard`):** GMV revenue, platform commission, 7-day revenue bar chart, top selling products, low-stock alerts (`≤ 15`), and CSV order export.
 - **Unified Enterprise UI & Mobile Responsiveness:** `frontend/src/styles/enterprise-ui.css` with unified design tokens and full Tablet/Mobile breakpoints across Storefront, Seller Center, and Admin Portal.
 - **Unified Bank Transfer Checkout & Zod Validation:** Removed `@paypal/react-paypal-js` and `yup`; standardized Checkout on unified Bank Transfer (VietQR / VNPay / MoMo with dynamic VietQR preview) + COD, and migrated frontend form validation to `react-hook-form` + `zod` (`zodResolver`).
-- **Route-Based Lazy Loading & Code Splitting:** All Storefront, Seller Center, and Admin routes in `AppRouter.jsx` use `React.lazy` + `<Suspense fallback={<Loading />}>`, paired with Vite `manualChunks` (`vendor-react`, `vendor-network`, `vendor-forms`, `vendor-icons`).
+- **Route-Based Lazy Loading & Code Splitting:** All Storefront, Seller Center, and Admin routes in `AppRouter.jsx` use `React.lazy` + `<Suspense fallback={<Loading />}>`, paired with Vite `manualChunks` (`vendor-react`, `vendor-state`, `vendor-network`, `vendor-forms`, `vendor-icons`).
+- **Redux Toolkit + TanStack Query State Architecture:** Replaced all 3 React Contexts with **Redux Toolkit** (`store/slices/authSlice.js`, `cartSlice.js`, `notificationSlice.js`) for client global state and **TanStack Query** (`lib/query/queryClient.js`, `useCatalogQueries.js`) for server state caching & invalidation, bootstrapped via `providers/AppProviders.jsx`.
 
 ---
 

@@ -1,11 +1,11 @@
-import { useState, useEffect, useContext } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import toast from "react-hot-toast";
 import "./CSS/UpdateInformation.css";
-import { ShopContext } from "@/context/ShopContext";
-import { useAuth } from "@/context/AuthContext";
+import { useShop } from "@/hooks/useShop";
+import { useAuth } from "@/hooks/useAuth";
 import { pawdRegExp, phoneRegExp } from "@/lib/utils/validation";
 import { uploadsApi } from "@/lib/api/uploads.api";
 import { usersApi } from "@/lib/api/users.api";
@@ -38,7 +38,7 @@ const schema = z
   );
 
 const UpdateInformation = () => {
-  const { user } = useContext(ShopContext);
+  const { user } = useShop();
   const { refreshUser } = useAuth();
   const [enableEdit, setEnableEdit] = useState(true);
   const [enableChangePassword, setEnableChangePassword] = useState(false);
