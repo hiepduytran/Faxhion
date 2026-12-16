@@ -9,6 +9,28 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules")) {
+            if (id.includes("react-dom") || id.includes("react-router")) {
+              return "vendor-react";
+            }
+            if (id.includes("socket.io-client") || id.includes("engine.io-client") || id.includes("axios")) {
+              return "vendor-network";
+            }
+            if (id.includes("zod") || id.includes("react-hook-form") || id.includes("@hookform")) {
+              return "vendor-forms";
+            }
+            if (id.includes("react-icons")) {
+              return "vendor-icons";
+            }
+          }
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     open: false,

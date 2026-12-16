@@ -90,7 +90,7 @@ const OrderManagement = () => {
                   ))}
                 </ul>
                 <p>
-                  ${order.total} ({order.paymentMethod || "PAYPAL"} /{" "}
+                  ${order.total} ({order.paymentMethod || "VIETQR"} /{" "}
                   {order.paymentStatus || "unpaid"})
                 </p>
                 <p>{order.address}</p>

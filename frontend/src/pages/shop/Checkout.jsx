@@ -2,7 +2,6 @@ import { useState, useEffect, useContext, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import "./CSS/Checkout.css";
-import Paypal from "@/components/shop/Paypal/Paypal";
 import { ShopContext } from "@/context/ShopContext";
 import { ordersApi } from "@/lib/api/orders.api";
 import { usersApi } from "@/lib/api/users.api";
@@ -11,6 +10,17 @@ import {
   PAYMENT_STATUS,
   SHIPPING_CARRIER,
 } from "@/constants/enums";
+
+const BANK_ID = import.meta.env.VITE_BANK_ID || "MB";
+const BANK_ACCOUNT = import.meta.env.VITE_BANK_ACCOUNT || "0865213404";
+const BANK_ACCOUNT_NAME =
+  import.meta.env.VITE_BANK_ACCOUNT_NAME || "FAXHION MARKETPLACE";
+
+const TRANSFER_METHODS = new Set([
+  PAYMENT_METHOD.VIETQR,
+  PAYMENT_METHOD.VNPAY,
+  PAYMENT_METHOD.MOMO,
+]);
 
 const Checkout = () => {
   const navigate = useNavigate();
@@ -52,8 +62,10 @@ const Checkout = () => {
   const [phoneNumber, setPhoneNumber] = useState(user.phoneNumber || "");
   const [address, setAddress] = useState(user.address || "");
   const [shippingCarrier, setShippingCarrier] = useState(SHIPPING_CARRIER.STANDARD);
-  const [paymentMethod, setPaymentMethod] = useState(PAYMENT_METHOD.PAYPAL);
-  const [showPaypal, setShowPaypal] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState(PAYMENT_METHOD.VIETQR);
+  const [transferRef] = useState(
+    () => `FX${Date.now().toString().slice(-8)}`
+  );
   const [submitting, setSubmitting] = useState(false);
 
   const rawShippingFee = shopGroups.reduce((sum, g) => {
@@ -71,6 +83,14 @@ const Checkout = () => {
     0,
     Math.round((getFinalCartAmount() + shippingFee) * 100) / 100
   );
+
+  // Convert USD demo amount to VND (25,000 VND/USD) for VietQR preview
+  const amountVnd = Math.round(amount * 25000);
+  const vietQrUrl = `https://img.vietqr.io/image/${BANK_ID}-${BANK_ACCOUNT}-compact2.png?amount=${amountVnd}&addInfo=${encodeURIComponent(
+    transferRef
+  )}&accountName=${encodeURIComponent(BANK_ACCOUNT_NAME)}`;
+
+  const isBankTransfer = TRANSFER_METHODS.has(paymentMethod);
 
   useEffect(() => {
     usersApi
@@ -102,7 +122,12 @@ const Checkout = () => {
     }
   };
 
-  const submitOrder = async (transactionId) => {
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!phoneNumber || !address) {
+      toast.error("Please fill in phone number and address");
+      return;
+    }
     if (selectedItems.length === 0) {
       toast.error("Please select at least one item in your cart");
       return;
@@ -124,35 +149,22 @@ const Checkout = () => {
         phoneNumber,
         shippingCarrier,
         paymentMethod,
-        paymentStatus: transactionId
-          ? PAYMENT_STATUS.PAID
-          : PAYMENT_STATUS.UNPAID,
-        paymentTransactionId: transactionId || undefined,
+        paymentStatus: PAYMENT_STATUS.UNPAID,
         couponCode: appliedCoupon?.code || undefined,
         freeshipCouponCode: appliedFreeship?.code || undefined,
         purchasedCartKeys,
       });
       removePurchasedKeysFromCart(purchasedCartKeys);
-      toast.success(res.message || "Order placed successfully!");
+      toast.success(
+        isBankTransfer
+          ? `Order created (${transferRef}). Payment will be confirmed via bank webhook.`
+          : res.message || "Order placed successfully!"
+      );
       navigate("/order_detail");
     } catch (error) {
       toast.error(error.message || "Error placing order");
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!phoneNumber || !address) {
-      toast.error("Please fill in phone number and address");
-      return;
-    }
-
-    if (paymentMethod === PAYMENT_METHOD.PAYPAL) {
-      setShowPaypal(true);
-    } else {
-      await submitOrder(null);
     }
   };
 
@@ -242,10 +254,20 @@ const Checkout = () => {
             onChange={(e) => setShippingCarrier(e.target.value)}
           >
             <option value={SHIPPING_CARRIER.STANDARD}>
-              Standard Shipping ({appliedFreeship ? "FREE (Voucher)" : rawShippingFee === 0 ? "Free" : `$${rawShippingFee}`})
+              Standard Shipping (
+              {appliedFreeship
+                ? "FREE (Voucher)"
+                : rawShippingFee === 0
+                  ? "Free"
+                  : `$${rawShippingFee}`}
+              )
             </option>
             <option value={SHIPPING_CARRIER.EXPRESS}>
-              Express Delivery ({appliedFreeship ? "FREE (Voucher)" : `$${12 * Math.max(1, shopGroups.length)}`})
+              Express Delivery (
+              {appliedFreeship
+                ? "FREE (Voucher)"
+                : `$${12 * Math.max(1, shopGroups.length)}`}
+              )
             </option>
           </select>
         </div>
@@ -255,16 +277,14 @@ const Checkout = () => {
           <select
             id="paymentMethod"
             value={paymentMethod}
-            onChange={(e) => {
-              setPaymentMethod(e.target.value);
-              setShowPaypal(false);
-            }}
+            onChange={(e) => setPaymentMethod(e.target.value)}
           >
-            <option value={PAYMENT_METHOD.PAYPAL}>PayPal</option>
+            <option value={PAYMENT_METHOD.VIETQR}>
+              Bank Transfer (VietQR)
+            </option>
+            <option value={PAYMENT_METHOD.VNPAY}>VNPay Transfer</option>
+            <option value={PAYMENT_METHOD.MOMO}>MoMo Transfer</option>
             <option value={PAYMENT_METHOD.COD}>Cash on Delivery (COD)</option>
-            <option value={PAYMENT_METHOD.VNPAY}>VNPay (IPN Webhook)</option>
-            <option value={PAYMENT_METHOD.MOMO}>MoMo Wallet</option>
-            <option value={PAYMENT_METHOD.VIETQR}>VietQR Bank Transfer</option>
           </select>
         </div>
 
@@ -291,6 +311,50 @@ const Checkout = () => {
           <input type="number" id="totalAmount" value={amount} readOnly />
         </div>
 
+        {isBankTransfer && amount > 0 && (
+          <div
+            style={{
+              padding: "16px",
+              borderRadius: "10px",
+              border: "1px solid #cbd5e1",
+              background: "#f8fafc",
+              textAlign: "center",
+              marginTop: "8px",
+            }}
+          >
+            <h4 style={{ margin: "0 0 8px" }}>
+              Bank Transfer Instructions ({paymentMethod})
+            </h4>
+            <img
+              src={vietQrUrl}
+              alt="VietQR Payment Code"
+              style={{
+                width: "220px",
+                maxWidth: "100%",
+                borderRadius: "8px",
+                border: "1px solid #e2e8f0",
+                marginBottom: "10px",
+              }}
+            />
+            <div style={{ fontSize: "13px", color: "#334155", lineHeight: 1.6 }}>
+              <div>
+                Bank: <strong>{BANK_ID}</strong> • Account:{" "}
+                <strong>{BANK_ACCOUNT}</strong>
+              </div>
+              <div>
+                Account Name: <strong>{BANK_ACCOUNT_NAME}</strong>
+              </div>
+              <div>
+                Amount: <strong>${amount}</strong> (~
+                {amountVnd.toLocaleString("vi-VN")} VND)
+              </div>
+              <div>
+                Transfer Note: <strong>{transferRef}</strong>
+              </div>
+            </div>
+          </div>
+        )}
+
         <button
           className="checkout-button"
           type="submit"
@@ -298,14 +362,10 @@ const Checkout = () => {
         >
           {submitting
             ? "Placing Order..."
-            : paymentMethod === PAYMENT_METHOD.PAYPAL
-              ? "Proceed to PayPal"
-              : `Confirm Order (${paymentMethod})`}
+            : isBankTransfer
+              ? `Confirm Bank Transfer (${paymentMethod})`
+              : "Confirm COD Order"}
         </button>
-
-        {showPaypal && paymentMethod === PAYMENT_METHOD.PAYPAL && (
-          <Paypal amount={amount} handlePaymentSuccess={submitOrder} />
-        )}
       </form>
     </div>
   );

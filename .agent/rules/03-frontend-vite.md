@@ -10,4 +10,5 @@
 
 ## 2. Path Aliases & Env
 - Always use the `@/` alias configured in `vite.config.js` instead of deep relative paths (`../../../`).
-- Configure API base URL via `VITE_API_URL` and PayPal client ID via `VITE_PAYPAL_CLIENT_ID`.
+- Configure API base URL via `VITE_API_URL` and bank transfer QR details via `VITE_BANK_ID`, `VITE_BANK_ACCOUNT`, `VITE_BANK_ACCOUNT_NAME`.
+- Validate frontend forms with `react-hook-form` + `zod` (`@hookform/resolvers/zod`).

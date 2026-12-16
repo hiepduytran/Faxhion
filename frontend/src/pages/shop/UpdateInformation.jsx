@@ -1,7 +1,7 @@
 import { useState, useEffect, useContext } from "react";
 import { useForm } from "react-hook-form";
-import * as yup from "yup";
-import { yupResolver } from "@hookform/resolvers/yup";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
 import toast from "react-hot-toast";
 import "./CSS/UpdateInformation.css";
 import { ShopContext } from "@/context/ShopContext";
@@ -10,26 +10,32 @@ import { pawdRegExp, phoneRegExp } from "@/lib/utils/validation";
 import { uploadsApi } from "@/lib/api/uploads.api";
 import { usersApi } from "@/lib/api/users.api";
 
-const schema = yup.object({
-  username: yup.string().required("Username is required"),
-  email: yup.string().required("Email is required").email(),
-  phoneNumber: yup
-    .string()
-    .required("Phone Number is required")
-    .matches(phoneRegExp, "Phone number is not valid"),
-  address: yup.string().required("Address is required"),
-  password: yup
-    .string()
-    .transform((value) => (value === "" ? undefined : value))
-    .matches(
-      pawdRegExp,
-      "Must Contain 8 Characters, One Uppercase, One Lowercase, One Number and one special case Character"
-    )
-    .optional(),
-  confirmPassword: yup
-    .string()
-    .oneOf([yup.ref("password"), null, ""], "Password must match"),
-});
+const schema = z
+  .object({
+    username: z.string().trim().min(1, "Username is required"),
+    email: z.string().trim().min(1, "Email is required").email("Invalid email address"),
+    phoneNumber: z
+      .string()
+      .trim()
+      .min(1, "Phone Number is required")
+      .regex(phoneRegExp, "Phone number is not valid"),
+    address: z.string().trim().min(1, "Address is required"),
+    password: z
+      .string()
+      .optional()
+      .refine(
+        (val) => !val || pawdRegExp.test(val),
+        "Must contain 8+ characters, letters, a number, and a special character"
+      ),
+    confirmPassword: z.string().optional(),
+  })
+  .refine(
+    (data) => !data.password || data.password === data.confirmPassword,
+    {
+      message: "Password must match",
+      path: ["confirmPassword"],
+    }
+  );
 
 const UpdateInformation = () => {
   const { user } = useContext(ShopContext);
@@ -119,7 +125,7 @@ const UpdateInformation = () => {
       phoneNumber: user.phoneNumber || "",
       address: user.address || "",
     },
-    resolver: yupResolver(schema),
+    resolver: zodResolver(schema),
   });
 
   const enableEditHandler = (e) => {
