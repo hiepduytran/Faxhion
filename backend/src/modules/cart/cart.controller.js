@@ -1,0 +1,29 @@
+const cartService = require("./cart.service");
+const { asyncHandler } = require("../../common/utils/async-handler");
+
+const getCart = asyncHandler(async (req, res) => {
+  const cartData = await cartService.getCart(req.user.id);
+  res.json({ success: true, cartData });
+});
+
+const addItem = asyncHandler(async (req, res) => {
+  const cartData = await cartService.addItem(req.user.id, req.body);
+  res.json({ success: true, message: "Added to cart", cartData });
+});
+
+const removeItem = asyncHandler(async (req, res) => {
+  const cartData = await cartService.removeItem(req.user.id, req.params.itemId);
+  res.json({ success: true, message: "Removed from cart", cartData });
+});
+
+const clearCart = asyncHandler(async (req, res) => {
+  const cartData = await cartService.clearCart(req.user.id);
+  res.json({ success: true, message: "Cart cleared", cartData });
+});
+
+module.exports = {
+  getCart,
+  addItem,
+  removeItem,
+  clearCart,
+};

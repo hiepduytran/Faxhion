@@ -1,0 +1,382 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  SELLER
+  ADMIN
+}
+
+enum ShopStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+enum PayoutStatus {
+  PENDING
+  PAID
+  REJECTED
+}
+
+enum OrderStatus {
+  pending
+  confirmed
+  processing
+  shipped
+  delivered
+  completed
+  cancelled
+  refunded
+}
+
+enum PaymentMethod {
+  COD
+  PAYPAL
+  VNPAY
+  MOMO
+  VIETQR
+}
+
+enum PaymentStatus {
+  unpaid
+  paid
+  refunded
+}
+
+enum ShippingCarrier {
+  STANDARD
+  EXPRESS
+}
+
+enum ReturnStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+enum DiscountType {
+  PERCENT
+  FIXED
+}
+
+enum CouponScope {
+  PLATFORM
+  SHOP
+  FREESHIP
+}
+
+type EmbeddedUser {
+  userId   String @db.ObjectId
+  username String
+}
+
+type ShippingAddress {
+  id            String
+  label         String  @default("Home")
+  recipientName String
+  phoneNumber   String
+  street        String
+  ward          String  @default("")
+  district      String  @default("")
+  city          String  @default("")
+  isDefault     Boolean @default(false)
+}
+
+type ProductVariant {
+  sku   String
+  color String @default("Default")
+  size  String @default("M")
+  stock Int    @default(20)
+  price Float?
+}
+
+type FlashSaleItem {
+  productId  Int
+  salePrice  Float
+  stockLimit Int
+  soldCount  Int @default(0)
+  maxPerUser Int @default(2)
+}
+
+type OrderItem {
+  productId       Int
+  productObjectId String? @db.ObjectId
+  shopId          String? @db.ObjectId
+  shopName        String?
+  sku             String?
+  name            String
+  image           String
+  color           String  @default("Default")
+  size            String  @default("M")
+  quantity        Int
+  price           Float
+}
+
+type OrderStatusEvent {
+  status String
+  note   String   @default("")
+  at     DateTime @default(now())
+}
+
+type ReturnRequest {
+  status         ReturnStatus @default(REQUESTED)
+  reason         String
+  evidenceImages String[]     @default([])
+  adminNote      String       @default("")
+  requestedAt    DateTime     @default(now())
+  resolvedAt     DateTime?
+}
+
+model User {
+  id           String            @id @default(auto()) @map("_id") @db.ObjectId
+  username     String
+  avatar_url   String            @default("http://localhost:4000/images/default_avatar.jpg")
+  email        String            @unique
+  password     String
+  role         Role              @default(CUSTOMER)
+  isActive     Boolean           @default(true)
+  tokenVersion Int               @default(0)
+  phoneNumber  String            @default("")
+  address      String            @default("")
+  addresses    ShippingAddress[]
+  wishlist     Int[]             @default([])
+  cartData     Json              @default("{}")
+  date         DateTime          @default(now())
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([role])
+  @@map("users")
+}
+
+model Shop {
+  id             String     @id @default(auto()) @map("_id") @db.ObjectId
+  ownerId        String     @unique @db.ObjectId
+  ownerName      String
+  name           String
+  slug           String     @unique
+  description    String     @default("")
+  logoUrl        String     @default("")
+  commissionRate Float      @default(0.1)
+  balance        Float      @default(0)
+  totalEarned    Float      @default(0)
+  status         ShopStatus @default(PENDING)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@index([status])
+  @@map("shops")
+}
+
+model PayoutRequest {
+  id          String       @id @default(auto()) @map("_id") @db.ObjectId
+  shopId      String       @db.ObjectId
+  shopName    String
+  amount      Float
+  bankInfo    String
+  status      PayoutStatus @default(PENDING)
+  adminNote   String       @default("")
+  processedAt DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([shopId, createdAt(sort: Desc)])
+  @@index([status])
+  @@map("payout_requests")
+}
+
+model PasswordReset {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  email     String
+  code      String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([email, code])
+  @@map("password_resets")
+}
+
+model Category {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  slug        String   @unique
+  name        String
+  description String   @default("")
+  bannerUrl   String   @default("")
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+  @@map("categories")
+}
+
+model Product {
+  id            String           @id @default(auto()) @map("_id") @db.ObjectId
+  productId     Int              @unique @map("id")
+  slug          String?          @unique
+  shopId        String?          @db.ObjectId
+  shopName      String?
+  name          String
+  image         String
+  images        String[]         @default([])
+  category      String
+  sizes         String[]         @default(["S", "M", "L", "XL", "XXL"])
+  variants      ProductVariant[]
+  stock         Int              @default(100)
+  soldCount     Int              @default(0)
+  new_price     Float
+  old_price     Float
+  description   String           @default("")
+  averageRating Float            @default(0)
+  reviewCount   Int              @default(0)
+  isActive      Boolean          @default(true)
+  deletedAt     DateTime?
+  date          DateTime         @default(now())
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([category, isActive, createdAt(sort: Desc)])
+  @@index([shopId, isActive])
+  @@index([isActive, new_price])
+  @@index([isActive, soldCount(sort: Desc)])
+  @@map("products")
+}
+
+model FlashSale {
+  id        String          @id @default(auto()) @map("_id") @db.ObjectId
+  title     String
+  startsAt  DateTime
+  endsAt    DateTime
+  isActive  Boolean         @default(true)
+  items     FlashSaleItem[]
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@index([isActive, startsAt, endsAt])
+  @@map("flash_sales")
+}
+
+model Coupon {
+  id                String       @id @default(auto()) @map("_id") @db.ObjectId
+  code              String       @unique
+  description       String       @default("")
+  scope             CouponScope  @default(PLATFORM)
+  shopId            String?      @db.ObjectId
+  discountType      DiscountType @default(PERCENT)
+  discountValue     Float
+  minOrderAmount    Float        @default(0)
+  maxDiscountAmount Float?
+  usageLimit        Int?
+  usedCount         Int          @default(0)
+  expiresAt         DateTime?
+  isActive          Boolean      @default(true)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@index([isActive, expiresAt])
+  @@index([scope, shopId])
+  @@map("coupons")
+}
+
+model Order {
+  id                   String             @id @default(auto()) @map("_id") @db.ObjectId
+  orderCode            String?            @unique
+  parentOrderCode      String?
+  shopId               String?            @db.ObjectId
+  shopName             String?
+  user                 EmbeddedUser
+  products             OrderItem[]
+  subtotal             Float              @default(0)
+  shippingFee          Float              @default(0)
+  shippingDiscount     Float              @default(0)
+  discountAmount       Float              @default(0)
+  couponCode           String?
+  appliedCoupons       String[]           @default([])
+  platformFee          Float              @default(0)
+  sellerNetAmount      Float              @default(0)
+  sellerSettled        Boolean            @default(false)
+  total                Float
+  paymentMethod        PaymentMethod      @default(PAYPAL)
+  paymentStatus        PaymentStatus      @default(unpaid)
+  paymentTransactionId String?
+  shippingCarrier      ShippingCarrier    @default(STANDARD)
+  trackingCode         String?
+  statusHistory        OrderStatusEvent[]
+  cancelReason         String?
+  returnRequest        ReturnRequest?
+  address              String
+  phoneNumber          String
+  status               OrderStatus        @default(pending)
+  date                 DateTime           @default(now())
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([shopId, createdAt(sort: Desc)])
+  @@index([paymentTransactionId])
+  @@map("orders")
+}
+
+model Review {
+  id         String       @id @default(auto()) @map("_id") @db.ObjectId
+  user       EmbeddedUser
+  productId  Int
+  rating     Int
+  comment    String
+  images     String[]     @default([])
+  approved   Boolean      @default(false)
+  adminReply String?
+  repliedAt  DateTime?
+  date       DateTime     @default(now())
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@index([productId, approved, createdAt(sort: Desc)])
+  @@map("reviews")
+}
+
+model ChatMessage {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  roomId     String
+  shopId     String?  @db.ObjectId
+  senderId   String   @db.ObjectId
+  senderName String
+  senderRole String   @default("CUSTOMER")
+  content    String
+  productId  Int?
+  createdAt  DateTime @default(now())
+
+  @@index([roomId, createdAt(sort: Asc)])
+  @@map("chat_messages")
+}
+
+model Notification {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  title     String
+  message   String
+  type      String   @default("ORDER")
+  link      String   @default("")
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, isRead, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+model Counter {
+  id  String @id @map("_id")
+  seq Int    @default(0)
+
+  @@map("counters")
+}
