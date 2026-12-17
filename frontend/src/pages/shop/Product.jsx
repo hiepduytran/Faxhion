@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams } from "react-router-dom";
+import { Empty } from "antd";
 import { useShop } from "@/hooks/useShop";
 import BreadCrum from "@/components/shop/BreadCrums/BreadCrum";
 import ProductDisplay from "@/components/shop/ProductDisplay/ProductDisplay";
@@ -32,11 +33,17 @@ const Product = () => {
   }, [fetchReviews]);
 
   if (!product) {
-    return null;
+    return (
+      <div className="lazada-container py-16">
+        <div className="bg-white dark:bg-slate-900 rounded-md p-12 border border-slate-200 dark:border-slate-800">
+          <Empty description="Product not found" />
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div>
+    <div className="pb-10">
       <BreadCrum product={product} />
       <ProductDisplay
         product={product}
@@ -49,7 +56,7 @@ const Product = () => {
         totalReviews={totalReviews}
         fetchReviews={fetchReviews}
       />
-      <RelatedProducts />
+      <RelatedProducts category={product.category} currentProductId={product.id} />
     </div>
   );
 };

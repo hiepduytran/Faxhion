@@ -1,86 +1,51 @@
-import "./AdminSidebar.css";
-import { Link } from "react-router-dom";
-import addProductIcon from "@/assets/admin/Product_Cart.svg";
-import listProductIcon from "@/assets/admin/Product_list_icon.svg";
-import orderManagementIcon from "@/assets/admin/order_management_icon.png";
-import reviewManagementIcon from "@/assets/admin/review_management_icon.png";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Menu } from "antd";
+import {
+  DashboardOutlined,
+  PlusSquareOutlined,
+  UnorderedListOutlined,
+  ShopOutlined,
+  ThunderboltOutlined,
+  AppstoreOutlined,
+  TagOutlined,
+  ShoppingOutlined,
+  StarOutlined,
+  TeamOutlined,
+  SettingOutlined,
+  AuditOutlined,
+} from "@ant-design/icons";
 
-const AdminSidebar = () => {
+const MENU_ITEMS = [
+  { key: "/admin/dashboard", icon: <DashboardOutlined />, label: "Analytics" },
+  { key: "/admin/add_product", icon: <PlusSquareOutlined />, label: "Add Product" },
+  { key: "/admin/list_product", icon: <UnorderedListOutlined />, label: "Product List" },
+  { key: "/admin/shops", icon: <ShopOutlined />, label: "Shops & Payouts" },
+  { key: "/admin/flash_sales", icon: <ThunderboltOutlined />, label: "Flash Sales" },
+  { key: "/admin/category_management", icon: <AppstoreOutlined />, label: "Categories" },
+  { key: "/admin/coupon_management", icon: <TagOutlined />, label: "Coupons" },
+  { key: "/admin/order_management", icon: <ShoppingOutlined />, label: "Orders" },
+  { key: "/admin/review_management", icon: <StarOutlined />, label: "Reviews" },
+  { key: "/admin/users", icon: <TeamOutlined />, label: "Users" },
+  { key: "/admin/settings", icon: <SettingOutlined />, label: "Site Settings" },
+  { key: "/admin/audit_logs", icon: <AuditOutlined />, label: "Audit Logs" },
+];
+
+const AdminSidebar = ({ onNavigate }) => {
+  const location = useLocation();
+  const navigate = useNavigate();
+
   return (
-    <div className="sidebar">
-      <Link to="/admin/dashboard" style={{ textDecoration: "none" }}>
-        <div className="sidebar-item">
-          <img src={orderManagementIcon} alt="" width="30px" />
-          <p>Analytics</p>
-        </div>
-      </Link>
-      <Link to="/admin/add_product" style={{ textDecoration: "none" }}>
-        <div className="sidebar-item">
-          <img src={addProductIcon} alt="" />
-          <p>Add Product</p>
-        </div>
-      </Link>
-      <Link to="/admin/list_product" style={{ textDecoration: "none" }}>
-        <div className="sidebar-item">
-          <img src={listProductIcon} alt="" />
-          <p>Product List</p>
-        </div>
-      </Link>
-      <Link to="/admin/shops" style={{ textDecoration: "none" }}>
-        <div className="sidebar-item">
-          <img src={listProductIcon} alt="" />
-          <p>Shops &amp; Payouts</p>
-        </div>
-      </Link>
-      <Link to="/admin/flash_sales" style={{ textDecoration: "none" }}>
-        <div className="sidebar-item">
-          <img src={addProductIcon} alt="" />
-          <p>Flash Sales</p>
-        </div>
-      </Link>
-      <Link to="/admin/category_management" style={{ textDecoration: "none" }}>
-        <div className="sidebar-item">
-          <img src={listProductIcon} alt="" />
-          <p>Categories</p>
-        </div>
-      </Link>
-      <Link to="/admin/coupon_management" style={{ textDecoration: "none" }}>
-        <div className="sidebar-item">
-          <img src={addProductIcon} alt="" />
-          <p>Coupons</p>
-        </div>
-      </Link>
-      <Link to="/admin/order_management" style={{ textDecoration: "none" }}>
-        <div className="sidebar-item">
-          <img src={orderManagementIcon} alt="" width="30px" />
-          <p>Order Management</p>
-        </div>
-      </Link>
-      <Link to="/admin/review_management" style={{ textDecoration: "none" }}>
-        <div className="sidebar-item">
-          <img src={reviewManagementIcon} alt="" width="30px" />
-          <p>Review Management</p>
-        </div>
-      </Link>
-      <Link to="/admin/users" style={{ textDecoration: "none" }}>
-        <div className="sidebar-item">
-          <img src={listProductIcon} alt="" />
-          <p>Users</p>
-        </div>
-      </Link>
-      <Link to="/admin/settings" style={{ textDecoration: "none" }}>
-        <div className="sidebar-item">
-          <img src={addProductIcon} alt="" />
-          <p>Site Settings</p>
-        </div>
-      </Link>
-      <Link to="/admin/audit_logs" style={{ textDecoration: "none" }}>
-        <div className="sidebar-item">
-          <img src={orderManagementIcon} alt="" width="30px" />
-          <p>Audit Logs</p>
-        </div>
-      </Link>
-    </div>
+    <Menu
+      theme="dark"
+      mode="inline"
+      selectedKeys={[location.pathname]}
+      style={{ background: "#0F146D", borderInlineEnd: 0 }}
+      items={MENU_ITEMS}
+      onClick={({ key }) => {
+        navigate(key);
+        onNavigate?.();
+      }}
+    />
   );
 };
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import "../CategoryManagement/CategoryManagement.css";
+import { Card, Input, InputNumber, Select, Button, Table, Tag, Space } from "antd";
+import { PlusOutlined } from "@ant-design/icons";
 import { couponsApi } from "@/lib/api/coupons.api";
 import { DISCOUNT_TYPE } from "@/constants/enums";
 
@@ -23,7 +24,7 @@ const CouponManagement = () => {
   const loadCoupons = async () => {
     try {
       const list = await couponsApi.listAllAdmin();
-      setCoupons(list);
+      setCoupons(list || []);
     } catch (error) {
       toast.error(error.message || "Failed to load coupons");
     }
@@ -43,7 +44,8 @@ const CouponManagement = () => {
         discountType: form.discountType,
         discountValue: Number(form.discountValue),
         minOrderAmount: Number(form.minOrderAmount) || 0,
-        maxDiscountAmount: form.maxDiscountAmount === "" ? null : Number(form.maxDiscountAmount),
+        maxDiscountAmount:
+          form.maxDiscountAmount === "" ? null : Number(form.maxDiscountAmount),
         usageLimit: form.usageLimit === "" ? null : Number(form.usageLimit),
         expiresAt: form.expiresAt === "" ? null : form.expiresAt,
       });
@@ -78,142 +80,125 @@ const CouponManagement = () => {
   };
 
   return (
-    <div className="admin-panel-card">
-      <h1>Coupon &amp; Promo Code Management</h1>
-      <form className="admin-inline-form" onSubmit={handleCreate}>
-        <label>
-          Code
-          <input
-            type="text"
-            placeholder="e.g. SUMMER15"
+    <div className="space-y-5">
+      <Card title="Create Promo Code / Voucher" size="small" className="shadow-sm">
+        <form
+          onSubmit={handleCreate}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
+        >
+          <Input
+            placeholder="Code (e.g. SUMMER15) *"
             value={form.code}
-            onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
+            onChange={(e) =>
+              setForm({ ...form, code: e.target.value.toUpperCase() })
+            }
             required
           />
-        </label>
-        <label>
-          Type
-          <select
+          <Select
             value={form.discountType}
-            onChange={(e) => setForm({ ...form, discountType: e.target.value })}
-          >
-            <option value={DISCOUNT_TYPE.PERCENT}>Percent (%)</option>
-            <option value={DISCOUNT_TYPE.FIXED}>Fixed ($)</option>
-          </select>
-        </label>
-        <label>
-          Value
-          <input
-            type="number"
-            min="1"
+            onChange={(v) => setForm({ ...form, discountType: v })}
+            options={[
+              { value: DISCOUNT_TYPE.PERCENT, label: "Percent (%)" },
+              { value: DISCOUNT_TYPE.FIXED, label: "Fixed ($)" },
+            ]}
+          />
+          <InputNumber
+            className="w-full"
+            min={1}
+            placeholder="Discount Value *"
             value={form.discountValue}
-            onChange={(e) => setForm({ ...form, discountValue: e.target.value })}
-            required
+            onChange={(v) => setForm({ ...form, discountValue: v ?? 10 })}
           />
-        </label>
-        <label>
-          Min Order ($)
-          <input
-            type="number"
-            min="0"
+          <InputNumber
+            className="w-full"
+            min={0}
+            placeholder="Min Order ($)"
             value={form.minOrderAmount}
-            onChange={(e) => setForm({ ...form, minOrderAmount: e.target.value })}
+            onChange={(v) => setForm({ ...form, minOrderAmount: v ?? 0 })}
           />
-        </label>
-        <label>
-          Max Discount ($)
-          <input
-            type="number"
-            min="1"
-            placeholder="Optional"
-            value={form.maxDiscountAmount}
-            onChange={(e) => setForm({ ...form, maxDiscountAmount: e.target.value })}
+          <InputNumber
+            className="w-full"
+            min={1}
+            placeholder="Max Discount ($)"
+            value={form.maxDiscountAmount === "" ? null : Number(form.maxDiscountAmount)}
+            onChange={(v) => setForm({ ...form, maxDiscountAmount: v ?? "" })}
           />
-        </label>
-        <label>
-          Usage Limit
-          <input
-            type="number"
-            min="1"
-            placeholder="Unlimited"
-            value={form.usageLimit}
-            onChange={(e) => setForm({ ...form, usageLimit: e.target.value })}
+          <InputNumber
+            className="w-full"
+            min={1}
+            placeholder="Usage Limit"
+            value={form.usageLimit === "" ? null : Number(form.usageLimit)}
+            onChange={(v) => setForm({ ...form, usageLimit: v ?? "" })}
           />
-        </label>
-        <label>
-          Expires At
-          <input
+          <Input
             type="date"
             value={form.expiresAt}
             onChange={(e) => setForm({ ...form, expiresAt: e.target.value })}
           />
-        </label>
-        <label>
-          Description
-          <input
-            type="text"
-            placeholder="Short note"
+          <Input
+            placeholder="Description"
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
           />
-        </label>
-        <button className="admin-primary-btn" type="submit" disabled={submitting}>
-          {submitting ? "Adding..." : "Add Coupon"}
-        </button>
-      </form>
+          <Button
+            type="primary"
+            htmlType="submit"
+            loading={submitting}
+            icon={<PlusOutlined />}
+            className="bg-[#F57224] hover:bg-[#D85B12] border-0"
+          >
+            Add Coupon
+          </Button>
+        </form>
+      </Card>
 
-      <table className="admin-table">
-        <thead>
-          <tr>
-            <th>Code</th>
-            <th>Discount</th>
-            <th>Min Order</th>
-            <th>Usage</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {coupons.map((c) => (
-            <tr key={c.id}>
-              <td>
-                <strong>{c.code}</strong>
-                {c.description && <div style={{ fontSize: "12px", color: "#6b7280" }}>{c.description}</div>}
-              </td>
-              <td>
-                {c.discountType === DISCOUNT_TYPE.PERCENT
+      <Card title={`Coupons (${coupons.length})`} className="shadow-sm">
+        <Table
+          rowKey="id"
+          dataSource={coupons}
+          scroll={{ x: 680 }}
+          columns={[
+            {
+              title: "Code",
+              render: (_, c) => (
+                <div>
+                  <Tag color="orange" className="font-bold">{c.code}</Tag>
+                  {c.description && (
+                    <div className="text-xs text-slate-400 mt-0.5">{c.description}</div>
+                  )}
+                </div>
+              ),
+            },
+            {
+              title: "Discount",
+              render: (_, c) =>
+                c.discountType === DISCOUNT_TYPE.PERCENT
                   ? `${c.discountValue}%${c.maxDiscountAmount ? ` (max $${c.maxDiscountAmount})` : ""}`
-                  : `$${c.discountValue}`}
-              </td>
-              <td>${c.minOrderAmount || 0}</td>
-              <td>
-                {c.usedCount} / {c.usageLimit ?? "∞"}
-              </td>
-              <td>
-                <span className={`admin-badge ${c.isActive ? "active" : "inactive"}`}>
-                  {c.isActive ? "Active" : "Inactive"}
-                </span>
-              </td>
-              <td>
-                <button
-                  type="button"
-                  className="admin-action-btn"
-                  onClick={() => handleToggleActive(c)}
-                >
-                  {c.isActive ? "Deactivate" : "Activate"}
-                </button>
-                <button
-                  type="button"
-                  className="admin-action-btn danger"
-                  onClick={() => handleDelete(c.id)}
-                >
-                  Delete
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                  : `$${c.discountValue}`,
+            },
+            { title: "Min Order", dataIndex: "minOrderAmount", render: (v) => `$${v || 0}` },
+            { title: "Usage", render: (_, c) => `${c.usedCount} / ${c.usageLimit ?? "∞"}` },
+            {
+              title: "Status",
+              dataIndex: "isActive",
+              render: (a) => <Tag color={a ? "green" : "default"}>{a ? "Active" : "Inactive"}</Tag>,
+            },
+            {
+              title: "Actions",
+              render: (_, c) => (
+                <Space>
+                  <Button size="small" onClick={() => handleToggleActive(c)}>
+                    {c.isActive ? "Deactivate" : "Activate"}
+                  </Button>
+                  <Button size="small" danger onClick={() => handleDelete(c.id)}>
+                    Delete
+                  </Button>
+                </Space>
+              ),
+            },
+          ]}
+        />
+      </Card>
     </div>
   );
 };

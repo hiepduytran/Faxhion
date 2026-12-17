@@ -1,19 +1,23 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import "../CategoryManagement/CategoryManagement.css";
+import { Card, Table, Tag, Button, Space } from "antd";
 import { shopsApi } from "@/lib/api/shops.api";
 
 const ShopManagement = () => {
   const [shops, setShops] = useState([]);
   const [payouts, setPayouts] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   const loadData = async () => {
+    setLoading(true);
     try {
       const res = await shopsApi.listAdmin();
       setShops(res.shops || []);
       setPayouts(res.payouts || []);
     } catch (error) {
       toast.error(error.message || "Failed to load shops");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -42,100 +46,120 @@ const ShopManagement = () => {
   };
 
   return (
-    <div className="admin-panel-card">
-      <h1>Marketplace Shops &amp; Seller Payouts</h1>
+    <div className="space-y-5">
+      <Card title={`Registered Shops (${shops.length})`} className="shadow-sm">
+        <Table
+          rowKey="id"
+          loading={loading}
+          dataSource={shops}
+          scroll={{ x: 700 }}
+          columns={[
+            {
+              title: "Shop Name",
+              render: (_, s) => (
+                <div>
+                  <strong>{s.name}</strong>{" "}
+                  <span className="text-xs text-slate-400">(/{s.slug})</span>
+                </div>
+              ),
+            },
+            { title: "Owner", dataIndex: "ownerName" },
+            {
+              title: "Commission",
+              dataIndex: "commissionRate",
+              render: (r) => `${(r * 100).toFixed(0)}%`,
+            },
+            {
+              title: "Wallet Balance",
+              dataIndex: "balance",
+              render: (b) => <strong className="text-[#F57224]">${(b || 0).toFixed(2)}</strong>,
+            },
+            {
+              title: "Status",
+              dataIndex: "status",
+              render: (st) => (
+                <Tag color={st === "ACTIVE" ? "green" : st === "PENDING" ? "gold" : "red"}>
+                  {st}
+                </Tag>
+              ),
+            },
+            {
+              title: "Actions",
+              render: (_, s) => (
+                <Space>
+                  {s.status !== "ACTIVE" && (
+                    <Button
+                      size="small"
+                      type="primary"
+                      onClick={() => handleShopStatus(s.id, "ACTIVE")}
+                    >
+                      Approve
+                    </Button>
+                  )}
+                  {s.status !== "SUSPENDED" && (
+                    <Button
+                      size="small"
+                      danger
+                      onClick={() => handleShopStatus(s.id, "SUSPENDED")}
+                    >
+                      Suspend
+                    </Button>
+                  )}
+                </Space>
+              ),
+            },
+          ]}
+        />
+      </Card>
 
-      <h3>Registered Shops ({shops.length})</h3>
-      <table className="admin-table" style={{ marginBottom: "32px" }}>
-        <thead>
-          <tr>
-            <th>Shop Name</th>
-            <th>Owner</th>
-            <th>Commission</th>
-            <th>Wallet Balance</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {shops.map((s) => (
-            <tr key={s.id}>
-              <td><strong>{s.name}</strong> (/{s.slug})</td>
-              <td>{s.ownerName}</td>
-              <td>{(s.commissionRate * 100).toFixed(0)}%</td>
-              <td>${(s.balance || 0).toFixed(2)}</td>
-              <td>
-                <span className={`admin-badge ${s.status === "ACTIVE" ? "active" : "inactive"}`}>
-                  {s.status}
-                </span>
-              </td>
-              <td>
-                {s.status !== "ACTIVE" && (
-                  <button
-                    type="button"
-                    className="admin-action-btn"
-                    onClick={() => handleShopStatus(s.id, "ACTIVE")}
-                  >
-                    Approve
-                  </button>
-                )}
-                {s.status !== "SUSPENDED" && (
-                  <button
-                    type="button"
-                    className="admin-action-btn danger"
-                    onClick={() => handleShopStatus(s.id, "SUSPENDED")}
-                  >
-                    Suspend
-                  </button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <h3>Seller Payout Requests ({payouts.length})</h3>
-      <table className="admin-table">
-        <thead>
-          <tr>
-            <th>Shop</th>
-            <th>Amount</th>
-            <th>Bank Info</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {payouts.map((p) => (
-            <tr key={p.id}>
-              <td>{p.shopName}</td>
-              <td><strong>${p.amount}</strong></td>
-              <td>{p.bankInfo}</td>
-              <td>{p.status}</td>
-              <td>
-                {p.status === "PENDING" && (
-                  <>
-                    <button
-                      type="button"
-                      className="admin-action-btn"
+      <Card title={`Seller Payout Requests (${payouts.length})`} className="shadow-sm">
+        <Table
+          rowKey="id"
+          loading={loading}
+          dataSource={payouts}
+          scroll={{ x: 640 }}
+          columns={[
+            { title: "Shop", dataIndex: "shopName" },
+            {
+              title: "Amount",
+              dataIndex: "amount",
+              render: (a) => <strong className="text-[#F57224]">${a}</strong>,
+            },
+            { title: "Bank Info", dataIndex: "bankInfo" },
+            {
+              title: "Status",
+              dataIndex: "status",
+              render: (st) => (
+                <Tag color={st === "PAID" ? "green" : st === "PENDING" ? "gold" : "red"}>
+                  {st}
+                </Tag>
+              ),
+            },
+            {
+              title: "Actions",
+              render: (_, p) =>
+                p.status === "PENDING" ? (
+                  <Space>
+                    <Button
+                      size="small"
+                      type="primary"
                       onClick={() => handlePayout(p.id, "PAID")}
                     >
                       Mark Paid
-                    </button>
-                    <button
-                      type="button"
-                      className="admin-action-btn danger"
+                    </Button>
+                    <Button
+                      size="small"
+                      danger
                       onClick={() => handlePayout(p.id, "REJECTED")}
                     >
                       Reject
-                    </button>
-                  </>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                    </Button>
+                  </Space>
+                ) : null,
+            },
+          ]}
+        />
+      </Card>
     </div>
   );
 };

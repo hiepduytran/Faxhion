@@ -2,7 +2,7 @@
 
 Full-stack fashion marketplace architected into **2 completely independent projects** with commercial-grade patterns:
 - **`backend/`** — Express 4 + Node.js + **Prisma ORM 6** + **MongoDB 7 (Docker Replica Set)** + **Redis 7** + **BullMQ** + **Socket.io** + **Jest/Supertest**
-- **`frontend/`** — React 18 + **Vite 5** (lazy-loaded + PWA) + **Redux Toolkit** + **TanStack Query** + **Zod** unifying **Storefront**, **Seller Center**, and **Admin Portal**
+- **`frontend/`** — React 18 + **Vite 5** (lazy-loaded + PWA) + **Ant Design 5** + **Tailwind CSS v3** (Lazada-inspired UI/UX) + **Redux Toolkit** + **TanStack Query** + **Zod** unifying **Storefront**, **Seller Center**, and **Admin Portal**
 
 ---
 

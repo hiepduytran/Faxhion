@@ -1,53 +1,37 @@
-import React, { useState } from "react";
-import "./Description.css";
+import { Tabs } from "antd";
 import DescriptionBox from "../DescriptionBox/DescriptionBox";
 import ReviewsBox from "../ReviewsBox/ReviewsBox";
 
-const Description = (props) => {
-  const { product, reviews, totalReviews, fetchReviews } = props;
-  const [selectedTab, setSelectedTab] = useState("description");
-
-  const handleTabClick = (tab) => {
-    setSelectedTab(tab);
-  };
-
-  return (
-    <div className="description">
-      <div className="description-navigator">
-        <div
-          className={`description-nav-box ${
-            selectedTab === "description" ? "" : "fade"
-          }`}
-          onClick={() => handleTabClick("description")}
-        >
-          Description
-        </div>
-        <div
-          className={`description-nav-box ${
-            selectedTab === "reviews" ? "" : "fade"
-          }`}
-          onClick={() => handleTabClick("reviews")}
-        >
-          Reviews ({totalReviews})
-        </div>
-      </div>
-      <div
-        className="description-box"
-        style={{ display: selectedTab === "description" ? "block" : "none" }}
-      >
-        <DescriptionBox description={product.description} />
-      </div>
-      <div
-        className="reviews-box"
-        style={{ display: selectedTab === "reviews" ? "block" : "none" }}
-      >
+const Description = ({ product, reviews, totalReviews, fetchReviews }) => {
+  const items = [
+    {
+      key: "description",
+      label: <span className="font-semibold">Product Details</span>,
+      children: <DescriptionBox description={product.description} />,
+    },
+    {
+      key: "reviews",
+      label: (
+        <span className="font-semibold">
+          Ratings & Reviews ({totalReviews})
+        </span>
+      ),
+      children: (
         <ReviewsBox
           product={product}
           reviews={reviews}
           fetchReviews={fetchReviews}
         />
+      ),
+    },
+  ];
+
+  return (
+    <section className="lazada-container mt-5">
+      <div className="bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800 shadow-sm p-4 md:p-6">
+        <Tabs defaultActiveKey="description" items={items} />
       </div>
-    </div>
+    </section>
   );
 };
 

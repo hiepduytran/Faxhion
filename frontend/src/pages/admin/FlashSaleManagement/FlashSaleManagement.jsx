@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import "../CategoryManagement/CategoryManagement.css";
+import { Card, Input, InputNumber, Select, Button, Table, Tag, Space } from "antd";
+import { ThunderboltOutlined } from "@ant-design/icons";
 import { flashSalesApi } from "@/lib/api/flash-sales.api";
 import { useShop } from "@/hooks/useShop";
 
@@ -16,7 +17,7 @@ const FlashSaleManagement = () => {
   const loadSales = async () => {
     try {
       const list = await flashSalesApi.listAdmin();
-      setSales(list);
+      setSales(list || []);
     } catch (error) {
       toast.error(error.message || "Failed to load flash sales");
     }
@@ -64,73 +65,81 @@ const FlashSaleManagement = () => {
   };
 
   return (
-    <div className="admin-panel-card">
-      <h1>Flash Sale Campaigns</h1>
-      <form className="admin-inline-form" onSubmit={handleCreate}>
-        <label>
-          Campaign Title
-          <input value={title} onChange={(e) => setTitle(e.target.value)} required />
-        </label>
-        <label>
-          Duration (Hours)
-          <input type="number" min="1" value={hours} onChange={(e) => setHours(e.target.value)} required />
-        </label>
-        <label>
-          Featured Product
-          <select value={productId} onChange={(e) => setProductId(e.target.value)}>
-            {all_product.slice(0, 20).map((p) => (
-              <option key={p.id} value={p.id}>
-                #{p.id} {p.name} (${p.new_price})
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Flash Price ($)
-          <input type="number" min="1" value={salePrice} onChange={(e) => setSalePrice(e.target.value)} required />
-        </label>
-        <label>
-          Slot Limit
-          <input type="number" min="1" value={stockLimit} onChange={(e) => setStockLimit(e.target.value)} required />
-        </label>
-        <button type="submit" className="admin-primary-btn">
-          Launch Flash Sale
-        </button>
-      </form>
+    <div className="space-y-5">
+      <Card title="Launch Flash Sale Campaign" size="small" className="shadow-sm">
+        <form
+          onSubmit={handleCreate}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end"
+        >
+          <div className="lg:col-span-2">
+            <div className="text-xs font-semibold text-slate-500 mb-1">Campaign Title</div>
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} required />
+          </div>
+          <div>
+            <div className="text-xs font-semibold text-slate-500 mb-1">Hours</div>
+            <InputNumber className="w-full" min={1} value={hours} onChange={(v) => setHours(v ?? 24)} />
+          </div>
+          <div className="lg:col-span-2">
+            <div className="text-xs font-semibold text-slate-500 mb-1">Featured Product</div>
+            <Select
+              className="w-full"
+              value={productId}
+              onChange={setProductId}
+              options={all_product.slice(0, 30).map((p) => ({
+                value: p.id,
+                label: `#${p.id} ${p.name} ($${p.new_price})`,
+              }))}
+            />
+          </div>
+          <div>
+            <div className="text-xs font-semibold text-slate-500 mb-1">Flash Price ($)</div>
+            <InputNumber className="w-full" min={1} value={salePrice} onChange={(v) => setSalePrice(v ?? 10)} />
+          </div>
+          <div>
+            <div className="text-xs font-semibold text-slate-500 mb-1">Slot Limit</div>
+            <InputNumber className="w-full" min={1} value={stockLimit} onChange={(v) => setStockLimit(v ?? 20)} />
+          </div>
+          <Button
+            type="primary"
+            htmlType="submit"
+            icon={<ThunderboltOutlined />}
+            className="bg-[#F57224] hover:bg-[#D85B12] border-0 font-semibold"
+          >
+            Launch
+          </Button>
+        </form>
+      </Card>
 
-      <table className="admin-table">
-        <thead>
-          <tr>
-            <th>Title</th>
-            <th>Items</th>
-            <th>Ends At</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sales.map((s) => (
-            <tr key={s.id}>
-              <td><strong>{s.title}</strong></td>
-              <td>{s.items?.length || 0} products</td>
-              <td>{new Date(s.endsAt).toLocaleString()}</td>
-              <td>
-                <span className={`admin-badge ${s.isActive ? "active" : "inactive"}`}>
-                  {s.isActive ? "Active" : "Paused"}
-                </span>
-              </td>
-              <td>
-                <button type="button" className="admin-action-btn" onClick={() => handleToggle(s)}>
-                  {s.isActive ? "Pause" : "Activate"}
-                </button>
-                <button type="button" className="admin-action-btn danger" onClick={() => handleDelete(s.id)}>
-                  Delete
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <Card title={`Active & Scheduled Campaigns (${sales.length})`} className="shadow-sm">
+        <Table
+          rowKey="id"
+          dataSource={sales}
+          scroll={{ x: 640 }}
+          columns={[
+            { title: "Title", dataIndex: "title", render: (t) => <strong>{t}</strong> },
+            { title: "Items", render: (_, s) => `${s.items?.length || 0} products` },
+            { title: "Ends At", dataIndex: "endsAt", render: (d) => new Date(d).toLocaleString() },
+            {
+              title: "Status",
+              dataIndex: "isActive",
+              render: (a) => <Tag color={a ? "green" : "default"}>{a ? "Active" : "Paused"}</Tag>,
+            },
+            {
+              title: "Actions",
+              render: (_, s) => (
+                <Space>
+                  <Button size="small" onClick={() => handleToggle(s)}>
+                    {s.isActive ? "Pause" : "Activate"}
+                  </Button>
+                  <Button size="small" danger onClick={() => handleDelete(s.id)}>
+                    Delete
+                  </Button>
+                </Space>
+              ),
+            },
+          ]}
+        />
+      </Card>
     </div>
   );
 };

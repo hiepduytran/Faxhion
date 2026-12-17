@@ -1,6 +1,8 @@
 import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
+import { Input, Button, Avatar, Empty } from "antd";
+import { SendOutlined, MessageOutlined, ShopOutlined } from "@ant-design/icons";
 import { chatApi } from "@/lib/api/chat.api";
 import { useAuth } from "@/hooks/useAuth";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -25,7 +27,7 @@ const ChatPage = () => {
     chatApi
       .listRooms()
       .then((list) => {
-        setRooms(list);
+        setRooms(list || []);
         if (!activeRoom && list.length > 0) {
           setActiveRoom(list[0].roomId);
           setActiveShopId(list[0].shopId || "");
@@ -39,7 +41,7 @@ const ChatPage = () => {
 
     chatApi
       .listMessages(activeRoom)
-      .then((list) => setMessages(list))
+      .then((list) => setMessages(list || []))
       .catch(() => setMessages([]));
 
     if (socket) {
@@ -82,140 +84,137 @@ const ChatPage = () => {
   };
 
   return (
-    <div
-      style={{
-        maxWidth: "1100px",
-        margin: "30px auto",
-        padding: "0 20px",
-        display: "grid",
-        gridTemplateColumns: "280px 1fr",
-        gap: "20px",
-        minHeight: "520px",
-      }}
-    >
-      <div style={{ border: "1px solid #e5e7eb", borderRadius: "10px", padding: "14px", background: "#fff" }}>
-        <h3 style={{ marginTop: 0 }}>Conversations</h3>
-        {rooms.length === 0 && !initialRoom && (
-          <p style={{ fontSize: "13px", color: "#6b7280" }}>
-            No conversations yet. Visit any Shop page to start chatting!
-          </p>
-        )}
-        {initialRoom && !rooms.some((r) => r.roomId === initialRoom) && (
-          <div
-            onClick={() => {
-              setActiveRoom(initialRoom);
-              setActiveShopId(initialShopId);
-            }}
-            style={{
-              padding: "10px",
-              borderRadius: "8px",
-              cursor: "pointer",
-              background: activeRoom === initialRoom ? "#eef2ff" : "#f9fafb",
-              marginBottom: "8px",
-            }}
-          >
-            <strong>{initialShopName || "New Shop Chat"}</strong>
+    <div className="lazada-container py-6">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 min-h-[540px]">
+        {/* Left: Conversations List */}
+        <div className="md:col-span-4 bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
+          <div className="px-4 py-3 bg-[#0F146D] text-white font-bold text-sm flex items-center gap-2">
+            <MessageOutlined /> Messages
           </div>
-        )}
-        {rooms.map((r) => (
-          <div
-            key={r.roomId}
-            onClick={() => {
-              setActiveRoom(r.roomId);
-              setActiveShopId(r.shopId || "");
-            }}
-            style={{
-              padding: "10px",
-              borderRadius: "8px",
-              cursor: "pointer",
-              background: activeRoom === r.roomId ? "#eef2ff" : "#f9fafb",
-              marginBottom: "8px",
-            }}
-          >
-            <div style={{ fontWeight: 600, fontSize: "13px" }}>{r.lastSender}</div>
-            <div style={{ fontSize: "12px", color: "#6b7280", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-              {r.lastMessage}
-            </div>
-          </div>
-        ))}
-      </div>
 
-      <div
-        style={{
-          border: "1px solid #e5e7eb",
-          borderRadius: "10px",
-          background: "#fff",
-          display: "flex",
-          flexDirection: "column",
-        }}
-      >
-        <div style={{ padding: "14px 18px", borderBottom: "1px solid #e5e7eb", fontWeight: 600 }}>
-          {activeRoom ? `Realtime Chat (${initialShopName || activeRoom})` : "Select a conversation"}
-        </div>
-        <div style={{ flex: 1, padding: "16px", overflowY: "auto", maxHeight: "400px" }}>
-          {messages.map((m) => {
-            const mine = m.senderId === user?.id;
-            return (
-              <div
-                key={m._id}
-                style={{
-                  display: "flex",
-                  justifyContent: mine ? "flex-end" : "flex-start",
-                  marginBottom: "10px",
-                }}
-              >
-                <div
-                  style={{
-                    maxWidth: "70%",
-                    padding: "10px 14px",
-                    borderRadius: "12px",
-                    background: mine ? "#6079ff" : "#f3f4f6",
-                    color: mine ? "#fff" : "#111827",
-                  }}
-                >
-                  <div style={{ fontSize: "11px", opacity: 0.8, marginBottom: "2px" }}>
-                    {m.senderName} ({m.senderRole})
-                  </div>
-                  <div>{m.content}</div>
-                </div>
+          <div className="p-2.5 space-y-1.5 flex-1 overflow-y-auto">
+            {rooms.length === 0 && !initialRoom && (
+              <div className="py-10">
+                <Empty
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  description="No conversations yet. Visit any Shop page to chat!"
+                />
               </div>
-            );
-          })}
-          <div ref={endRef} />
+            )}
+
+            {initialRoom && !rooms.some((r) => r.roomId === initialRoom) && (
+              <div
+                onClick={() => {
+                  setActiveRoom(initialRoom);
+                  setActiveShopId(initialShopId);
+                }}
+                className={`p-3 rounded-md cursor-pointer flex items-center gap-3 ${
+                  activeRoom === initialRoom
+                    ? "bg-orange-50 dark:bg-orange-950/30 border border-[#F57224]"
+                    : "hover:bg-slate-50 dark:hover:bg-slate-800"
+                }`}
+              >
+                <Avatar icon={<ShopOutlined />} className="bg-[#F57224]" />
+                <strong className="text-sm">
+                  {initialShopName || "New Shop Chat"}
+                </strong>
+              </div>
+            )}
+
+            {rooms.map((r) => {
+              const active = activeRoom === r.roomId;
+              return (
+                <div
+                  key={r.roomId}
+                  onClick={() => {
+                    setActiveRoom(r.roomId);
+                    setActiveShopId(r.shopId || "");
+                  }}
+                  className={`p-3 rounded-md cursor-pointer flex items-center gap-3 transition-colors ${
+                    active
+                      ? "bg-orange-50 dark:bg-orange-950/30 border border-[#F57224]"
+                      : "hover:bg-slate-50 dark:hover:bg-slate-800 border border-transparent"
+                  }`}
+                >
+                  <Avatar
+                    icon={<ShopOutlined />}
+                    className={active ? "bg-[#F57224]" : "bg-[#0F146D]"}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">
+                      {r.lastSender}
+                    </div>
+                    <div className="text-xs text-slate-500 truncate">
+                      {r.lastMessage}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
-        <form
-          onSubmit={handleSend}
-          style={{
-            display: "flex",
-            gap: "10px",
-            padding: "12px",
-            borderTop: "1px solid #e5e7eb",
-          }}
-        >
-          <input
-            type="text"
-            placeholder="Type a message..."
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            disabled={!activeRoom}
-            style={{ flex: 1, padding: "10px 14px", borderRadius: "8px", border: "1px solid #d1d5db" }}
-          />
-          <button
-            type="submit"
-            disabled={!activeRoom}
-            style={{
-              padding: "10px 20px",
-              background: "#6079ff",
-              color: "#fff",
-              border: "none",
-              borderRadius: "8px",
-              cursor: "pointer",
-              fontWeight: 600,
-            }}
+
+        {/* Right: Active Chat Thread */}
+        <div className="md:col-span-8 bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 font-bold text-sm text-slate-900 dark:text-slate-100">
+            {activeRoom
+              ? `Realtime Chat — ${initialShopName || activeRoom}`
+              : "Select a conversation"}
+          </div>
+
+          <div className="flex-1 p-4 overflow-y-auto max-h-[420px] space-y-3 bg-slate-50/50 dark:bg-slate-950/30">
+            {messages.map((m) => {
+              const mine = m.senderId === user?.id;
+              return (
+                <div
+                  key={m._id}
+                  className={`flex ${mine ? "justify-end" : "justify-start"}`}
+                >
+                  <div
+                    className={`max-w-[75%] px-3.5 py-2.5 rounded-xl text-sm shadow-sm ${
+                      mine
+                        ? "bg-[#F57224] text-white rounded-br-none"
+                        : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-bl-none"
+                    }`}
+                  >
+                    <div
+                      className={`text-[11px] mb-0.5 ${
+                        mine ? "text-white/80" : "text-slate-400"
+                      }`}
+                    >
+                      {m.senderName} ({m.senderRole})
+                    </div>
+                    <div>{m.content}</div>
+                  </div>
+                </div>
+              );
+            })}
+            <div ref={endRef} />
+          </div>
+
+          <form
+            onSubmit={handleSend}
+            className="p-3 border-t border-slate-100 dark:border-slate-800 flex gap-2 bg-white dark:bg-slate-900"
           >
-            Send
-          </button>
-        </form>
+            <Input
+              size="large"
+              placeholder="Type your message..."
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              disabled={!activeRoom}
+            />
+            <Button
+              type="primary"
+              htmlType="submit"
+              size="large"
+              icon={<SendOutlined />}
+              disabled={!activeRoom}
+              className="bg-[#F57224] hover:bg-[#D85B12] border-0 font-semibold"
+            >
+              Send
+            </Button>
+          </form>
+        </div>
       </div>
     </div>
   );

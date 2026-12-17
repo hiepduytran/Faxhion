@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
-import "./CSS/ShopCategory.css";
+import { Input, InputNumber, Select, Pagination, Button, Empty, Tag, Rate } from "antd";
+import { SearchOutlined, FilterOutlined, ReloadOutlined } from "@ant-design/icons";
 import Item from "@/components/shop/Item/Item";
 import SkeletonGrid from "@/components/common/SkeletonGrid";
 import { productsApi } from "@/lib/api/products.api";
@@ -57,136 +58,192 @@ const ShopCategory = ({ banner, category }) => {
   }, [fetchProducts]);
 
   const updateFilter = (field, value) => {
-    setFilters((prev) => ({ ...prev, [field]: value, page: 1 }));
+    setFilters((prev) => ({ ...prev, [field]: value ?? "", page: 1 }));
+  };
+
+  const resetFilters = () => {
+    setFilters({
+      search: "",
+      minPrice: "",
+      maxPrice: "",
+      minRating: "",
+      sort: "default",
+      page: 1,
+    });
   };
 
   return (
-    <div className="shop-category">
-      <img className="shopcategory-banner" src={banner} alt={category} />
+    <div className="lazada-container py-5 space-y-5">
+      {banner && (
+        <div className="rounded-md overflow-hidden shadow-sm border border-slate-200 dark:border-slate-800 bg-white">
+          <img
+            className="w-full max-h-[260px] object-cover block"
+            src={banner}
+            alt={category}
+          />
+        </div>
+      )}
 
-      <div
-        className="shopcategory-indexSort"
-        style={{ flexWrap: "wrap", gap: "12px", marginBottom: "20px" }}
-      >
-        <p>
-          <span>
-            Showing {products.length} of {pagination.total}
-          </span>{" "}
-          products (Page {pagination.page}/{pagination.totalPages})
-        </p>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Lazada Left Filter Sidebar */}
+        <aside className="lg:col-span-3 bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800 shadow-sm p-4 space-y-5">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <span className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+              <FilterOutlined className="text-[#F57224]" /> Filters
+            </span>
+            <Button
+              type="link"
+              size="small"
+              icon={<ReloadOutlined />}
+              onClick={resetFilters}
+              className="p-0 text-xs text-slate-500 hover:text-[#F57224]"
+            >
+              Reset
+            </Button>
+          </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
-          <input
-            type="text"
-            placeholder="Filter by name..."
-            value={filters.search}
-            onChange={(e) => updateFilter("search", e.target.value)}
-            style={{ padding: "8px 12px", borderRadius: "20px", border: "1px solid #ccc" }}
-          />
-          <input
-            type="number"
-            placeholder="Min $"
-            value={filters.minPrice}
-            onChange={(e) => updateFilter("minPrice", e.target.value)}
-            style={{ width: "85px", padding: "8px 10px", borderRadius: "20px", border: "1px solid #ccc" }}
-          />
-          <input
-            type="number"
-            placeholder="Max $"
-            value={filters.maxPrice}
-            onChange={(e) => updateFilter("maxPrice", e.target.value)}
-            style={{ width: "85px", padding: "8px 10px", borderRadius: "20px", border: "1px solid #ccc" }}
-          />
-          <select
-            value={filters.minRating}
-            onChange={(e) => updateFilter("minRating", e.target.value)}
-            style={{ padding: "8px 12px", borderRadius: "20px", border: "1px solid #ccc" }}
-          >
-            <option value="">All Ratings</option>
-            <option value="4">4★ &amp; up</option>
-            <option value="3">3★ &amp; up</option>
-          </select>
-          <select
-            value={filters.sort}
-            onChange={(e) => updateFilter("sort", e.target.value)}
-            style={{ padding: "8px 12px", borderRadius: "20px", border: "1px solid #ccc" }}
-          >
-            <option value="default">Sort: Featured</option>
-            <option value="newest">Newest</option>
-            <option value="best_selling">Best Selling</option>
-            <option value="top_rated">Top Rated</option>
-            <option value="price_asc">Price: Low to High</option>
-            <option value="price_desc">Price: High to Low</option>
-          </select>
+          <div className="space-y-2">
+            <div className="text-xs font-bold uppercase text-slate-500">
+              Search in {category}
+            </div>
+            <Input
+              allowClear
+              prefix={<SearchOutlined className="text-slate-400" />}
+              placeholder="Filter by keyword..."
+              value={filters.search}
+              onChange={(e) => updateFilter("search", e.target.value)}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-xs font-bold uppercase text-slate-500">
+              Price Range ($)
+            </div>
+            <div className="flex items-center gap-2">
+              <InputNumber
+                min={0}
+                placeholder="Min"
+                value={filters.minPrice === "" ? null : Number(filters.minPrice)}
+                onChange={(val) => updateFilter("minPrice", val === null ? "" : val)}
+                className="w-full"
+              />
+              <span className="text-slate-400">-</span>
+              <InputNumber
+                min={0}
+                placeholder="Max"
+                value={filters.maxPrice === "" ? null : Number(filters.maxPrice)}
+                onChange={(val) => updateFilter("maxPrice", val === null ? "" : val)}
+                className="w-full"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-xs font-bold uppercase text-slate-500">
+              Rating
+            </div>
+            <div className="flex flex-col gap-1.5">
+              {[4, 3, ""].map((r) => {
+                const active = String(filters.minRating) === String(r);
+                return (
+                  <button
+                    key={String(r)}
+                    type="button"
+                    onClick={() => updateFilter("minRating", r)}
+                    className={`flex items-center gap-2 px-2.5 py-1.5 rounded text-xs cursor-pointer border transition-colors text-left ${
+                      active
+                        ? "border-[#F57224] bg-orange-50 dark:bg-orange-950/30 text-[#F57224] font-semibold"
+                        : "border-transparent hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300"
+                    }`}
+                  >
+                    {r ? (
+                      <>
+                        <Rate disabled value={r} className="text-xs text-amber-400" />
+                        <span>&amp; Up</span>
+                      </>
+                    ) : (
+                      <span>All Ratings</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </aside>
+
+        {/* Right Product Listing */}
+        <div className="lg:col-span-9 space-y-4">
+          {/* Lazada Top Sort Bar */}
+          <div className="bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800 shadow-sm px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="m-0 text-base md:text-lg font-bold capitalize text-slate-900 dark:text-slate-100">
+                {category}
+              </h1>
+              <Tag color="orange" className="m-0">
+                {pagination.total} items found
+              </Tag>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-500">Sort By:</span>
+              <Select
+                value={filters.sort}
+                onChange={(val) => updateFilter("sort", val)}
+                style={{ width: 185 }}
+                options={[
+                  { value: "default", label: "Best Match" },
+                  { value: "newest", label: "Newest Arrivals" },
+                  { value: "best_selling", label: "Best Selling" },
+                  { value: "top_rated", label: "Top Rated" },
+                  { value: "price_asc", label: "Price: Low to High" },
+                  { value: "price_desc", label: "Price: High to Low" },
+                ]}
+              />
+            </div>
+          </div>
+
+          {loading ? (
+            <SkeletonGrid count={PAGE_LIMIT} />
+          ) : products.length === 0 ? (
+            <div className="bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800 py-14">
+              <Empty description="No products match your filters">
+                <Button type="primary" onClick={resetFilters}>
+                  Clear Filters
+                </Button>
+              </Empty>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-4">
+              {products.map((item) => (
+                <Item
+                  key={item.id}
+                  id={item.id}
+                  name={item.name}
+                  image={item.image}
+                  new_price={item.new_price}
+                  old_price={item.old_price}
+                  avgRating={item.avgRating}
+                  soldCount={item.soldCount}
+                />
+              ))}
+            </div>
+          )}
+
+          {pagination.total > PAGE_LIMIT && (
+            <div className="flex justify-center pt-4">
+              <Pagination
+                current={pagination.page}
+                pageSize={PAGE_LIMIT}
+                total={pagination.total}
+                showSizeChanger={false}
+                onChange={(page) =>
+                  setFilters((prev) => ({ ...prev, page }))
+                }
+              />
+            </div>
+          )}
         </div>
       </div>
-
-      {loading ? (
-        <SkeletonGrid count={PAGE_LIMIT} />
-      ) : products.length === 0 ? (
-        <p style={{ textAlign: "center", padding: "40px" }}>
-          No products match your filters.
-        </p>
-      ) : (
-        <div className="shopcategory-products">
-          {products.map((item) => (
-            <Item
-              key={item.id}
-              id={item.id}
-              name={item.name}
-              image={item.image}
-              new_price={item.new_price}
-              old_price={item.old_price}
-            />
-          ))}
-        </div>
-      )}
-
-      {pagination.totalPages > 1 && (
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            gap: "12px",
-            margin: "40px 0",
-          }}
-        >
-          <button
-            disabled={pagination.page <= 1}
-            onClick={() =>
-              setFilters((prev) => ({ ...prev, page: Math.max(1, prev.page - 1) }))
-            }
-            style={{
-              padding: "10px 20px",
-              borderRadius: "24px",
-              border: "1px solid #ccc",
-              cursor: pagination.page <= 1 ? "not-allowed" : "pointer",
-            }}
-          >
-            Previous
-          </button>
-          <span style={{ alignSelf: "center" }}>
-            Page {pagination.page} of {pagination.totalPages}
-          </span>
-          <button
-            disabled={pagination.page >= pagination.totalPages}
-            onClick={() =>
-              setFilters((prev) => ({
-                ...prev,
-                page: Math.min(pagination.totalPages, prev.page + 1),
-              }))
-            }
-            style={{
-              padding: "10px 20px",
-              borderRadius: "24px",
-              border: "1px solid #ccc",
-              cursor: pagination.page >= pagination.totalPages ? "not-allowed" : "pointer",
-            }}
-          >
-            Next
-          </button>
-        </div>
-      )}
     </div>
   );
 };

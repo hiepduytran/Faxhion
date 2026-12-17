@@ -1,18 +1,25 @@
 const rateLimit = require("express-rate-limit");
 const { RedisStore } = require("rate-limit-redis");
-const { getRedisClient, isRedisReady } = require("../redis/redis.service");
+const { getRedisClient } = require("../redis/redis.service");
 const { env } = require("../../config/env");
 
 function buildStore(prefix) {
-  if (env.nodeEnv === "test") return undefined;
+  if (env.nodeEnv === "test" || !env.redisUrl) return undefined;
   try {
     const client = getRedisClient();
     if (!client) return undefined;
+
+    let connecting = null;
     return new RedisStore({
       prefix: `faxhion:rl:${prefix}:`,
-      sendCommand: (...args) => {
-        if (!isRedisReady()) {
-          return Promise.reject(new Error("Redis not ready"));
+      sendCommand: async (...args) => {
+        if (client.status === "wait") {
+          if (!connecting) {
+            connecting = client.connect().finally(() => {
+              connecting = null;
+            });
+          }
+          await connecting;
         }
         return client.call(...args);
       },

@@ -1,35 +1,30 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import "./ReviewManagement.css";
-import cross_icon from "@/assets/admin/cross_icon.png";
+import { Card, Table, Rate, Input, Button, Switch, Space, Tag } from "antd";
+import { DeleteOutlined, SendOutlined } from "@ant-design/icons";
 import { reviewsApi } from "@/lib/api/reviews.api";
 
 const ReviewManagement = () => {
   const [reviews, setReviews] = useState([]);
-  const [draftApproved, setDraftApproved] = useState({});
+  const [loading, setLoading] = useState(true);
   const [draftReplies, setDraftReplies] = useState({});
-  const [editId, setEditId] = useState(null);
 
   const fetchAllReviews = async () => {
+    setLoading(true);
     try {
       const list = await reviewsApi.listAllAdmin();
-      setReviews(list);
+      setReviews(list || []);
     } catch (error) {
       toast.error(error.message || "Failed to load reviews");
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleUpdateStatus = async (reviewId) => {
-    const approvedValue = draftApproved[reviewId];
-    if (approvedValue === undefined) {
-      setEditId(null);
-      return;
-    }
-
+  const handleToggleApprove = async (reviewId, nextApproved) => {
     try {
-      await reviewsApi.approve(reviewId, approvedValue === "true" || approvedValue === true);
+      await reviewsApi.approve(reviewId, nextApproved);
       toast.success("Review status updated successfully");
-      setEditId(null);
       await fetchAllReviews();
     } catch (error) {
       toast.error(error.message || "Failed to update review");
@@ -65,104 +60,93 @@ const ReviewManagement = () => {
     fetchAllReviews();
   }, []);
 
-  return (
-    <div className="review-management">
-      <h1>Review Management</h1>
-      <div className="reviewmanagement-format-main">
-        <p>ID</p>
-        <p>Username</p>
-        <p>ProductID</p>
-        <p>Rating</p>
-        <p>Comment</p>
-        <p>Status</p>
-        <p>Remove</p>
-      </div>
-      <div className="reviewmanagement-allproducts">
-        <hr />
-        {reviews.map((review) => {
-          const currentValue =
-            draftApproved[review._id] !== undefined
-              ? String(draftApproved[review._id])
-              : String(Boolean(review.approved));
+  const columns = [
+    {
+      title: "User / Product",
+      render: (_, r) => (
+        <div>
+          <strong>{r.user?.username || "User"}</strong>
+          <div className="text-xs text-slate-400">Product #{r.productId}</div>
+        </div>
+      ),
+    },
+    {
+      title: "Rating",
+      dataIndex: "rating",
+      render: (val) => <Rate disabled value={val} className="text-xs" />,
+    },
+    {
+      title: "Comment & Shop Reply",
+      render: (_, r) => (
+        <div className="space-y-2 max-w-md">
+          <div className="text-sm">{r.comment}</div>
+          <Space.Compact className="w-full">
+            <Input
+              size="small"
+              placeholder="Write shop reply..."
+              value={
+                draftReplies[r._id] !== undefined
+                  ? draftReplies[r._id]
+                  : r.adminReply || ""
+              }
+              onChange={(e) =>
+                setDraftReplies((prev) => ({
+                  ...prev,
+                  [r._id]: e.target.value,
+                }))
+              }
+            />
+            <Button
+              size="small"
+              type="primary"
+              icon={<SendOutlined />}
+              onClick={() => handleReplySubmit(r._id)}
+            >
+              Reply
+            </Button>
+          </Space.Compact>
+        </div>
+      ),
+    },
+    {
+      title: "Approved",
+      dataIndex: "approved",
+      render: (approved, r) => (
+        <Space>
+          <Switch
+            checked={Boolean(approved)}
+            onChange={(checked) => handleToggleApprove(r._id, checked)}
+          />
+          <Tag color={approved ? "green" : "gold"}>
+            {approved ? "Approved" : "Pending"}
+          </Tag>
+        </Space>
+      ),
+    },
+    {
+      title: "Delete",
+      render: (_, r) => (
+        <Button
+          size="small"
+          danger
+          icon={<DeleteOutlined />}
+          onClick={() => removeReview(r._id)}
+        />
+      ),
+    },
+  ];
 
-          return (
-            <div key={review._id}>
-              <div className="reviewmanagement-format-main reviewmanagement-format">
-                <p>{review._id}</p>
-                <p>{review.user?.username}</p>
-                <p>{review.productId}</p>
-                <p>{review.rating}</p>
-                <p>
-                  {review.comment}
-                  <div style={{ marginTop: "6px", display: "flex", gap: "4px" }}>
-                    <input
-                      type="text"
-                      placeholder="Shop reply..."
-                      value={
-                        draftReplies[review._id] !== undefined
-                          ? draftReplies[review._id]
-                          : review.adminReply || ""
-                      }
-                      onChange={(e) =>
-                        setDraftReplies((prev) => ({
-                          ...prev,
-                          [review._id]: e.target.value,
-                        }))
-                      }
-                      style={{ fontSize: "12px", padding: "3px 6px", width: "120px" }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleReplySubmit(review._id)}
-                      style={{ fontSize: "11px" }}
-                    >
-                      Reply
-                    </button>
-                  </div>
-                </p>
-                <p>
-                  <select
-                    name="status"
-                    value={currentValue}
-                    onChange={(e) =>
-                      setDraftApproved((prev) => ({
-                        ...prev,
-                        [review._id]: e.target.value,
-                      }))
-                    }
-                    disabled={editId !== review._id}
-                  >
-                    <option value="true">Approved</option>
-                    <option value="false">Disapproved</option>
-                  </select>
-                  <button
-                    onClick={() => {
-                      setEditId(review._id);
-                      setDraftApproved((prev) => ({
-                        ...prev,
-                        [review._id]: String(Boolean(review.approved)),
-                      }));
-                    }}
-                  >
-                    Edit
-                  </button>
-                  <button onClick={() => handleUpdateStatus(review._id)}>
-                    Update
-                  </button>
-                </p>
-                <img
-                  className="reviewmanagement-remove-icon"
-                  src={cross_icon}
-                  onClick={() => removeReview(review._id)}
-                  alt="Remove"
-                />
-              </div>
-              <hr />
-            </div>
-          );
-        })}
-      </div>
-    </div>
+  return (
+    <Card title={`Review Management (${reviews.length})`} className="shadow-sm">
+      <Table
+        rowKey={(r) => r._id || r.id}
+        loading={loading}
+        columns={columns}
+        dataSource={reviews}
+        scroll={{ x: 760 }}
+        pagination={{ pageSize: 10 }}
+      />
+    </Card>
   );
 };
 

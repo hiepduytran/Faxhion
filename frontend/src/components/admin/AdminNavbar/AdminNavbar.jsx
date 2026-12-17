@@ -1,10 +1,18 @@
 import { Link, useNavigate } from "react-router-dom";
-import "./AdminNavbar.css";
-import navLogo from "@/assets/admin/nav-logo.png";
-import navProfile from "@/assets/admin/nav-profile.svg";
+import { Layout, Button, Avatar } from "antd";
+import {
+  MenuUnfoldOutlined,
+  MenuFoldOutlined,
+  MenuOutlined,
+  ShopOutlined,
+  LogoutOutlined,
+  UserOutlined,
+} from "@ant-design/icons";
 import { useAuth } from "@/hooks/useAuth";
 
-const AdminNavbar = () => {
+const { Header } = Layout;
+
+const AdminNavbar = ({ collapsed, onToggleDesktop, onOpenMobile }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -14,46 +22,52 @@ const AdminNavbar = () => {
   };
 
   return (
-    <div className="navbar admin-navbar">
-      <Link to="/admin/list_product" style={{ textDecoration: "none" }}>
-        <img src={navLogo} alt="Faxhion Admin" className="nav-logo" />
-      </Link>
-      <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-        <Link
-          to="/"
-          style={{
-            textDecoration: "none",
-            color: "#333",
-            fontWeight: 500,
-            fontSize: "14px",
-          }}
-        >
-          Back to Storefront
-        </Link>
-        {user?.username && (
-          <span style={{ fontSize: "14px", color: "#555" }}>{user.username}</span>
-        )}
-        <button
-          onClick={handleLogout}
-          style={{
-            padding: "6px 14px",
-            borderRadius: "6px",
-            border: "1px solid #d1d5db",
-            background: "#fff",
-            cursor: "pointer",
-            fontSize: "13px",
-          }}
-        >
-          Logout
-        </button>
-        <img
-          src={user?.avatar_url || navProfile}
-          alt="Admin Profile"
-          className="nav-profile"
-          style={{ borderRadius: "50%", objectFit: "cover" }}
+    <Header className="!bg-white dark:!bg-slate-900 !px-4 md:!px-6 h-16 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
+      <div className="flex items-center gap-2">
+        <Button
+          type="text"
+          icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+          onClick={onToggleDesktop}
+          className="hidden lg:inline-flex"
         />
+        <Button
+          type="text"
+          icon={<MenuOutlined />}
+          onClick={onOpenMobile}
+          className="lg:hidden"
+        />
+        <span className="font-bold text-slate-800 dark:text-slate-100 text-sm md:text-base">
+          Marketplace Operations Portal
+        </span>
       </div>
-    </div>
+
+      <div className="flex items-center gap-3">
+        <Link to="/">
+          <Button size="small" icon={<ShopOutlined />}>
+            <span className="hidden sm:inline">Storefront</span>
+          </Button>
+        </Link>
+        <div className="hidden sm:flex items-center gap-2">
+          <Avatar
+            size={32}
+            src={user?.avatar_url}
+            icon={<UserOutlined />}
+            className="bg-[#0F146D]"
+          />
+          <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
+            {user?.username || "Admin"}
+          </span>
+        </div>
+        <Button
+          size="small"
+          danger
+          icon={<LogoutOutlined />}
+          onClick={handleLogout}
+        >
+          <span className="hidden sm:inline">Logout</span>
+        </Button>
+      </div>
+    </Header>
   );
 };
 

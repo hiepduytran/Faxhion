@@ -1,18 +1,74 @@
-import React from "react";
-import "./Item.css";
 import { Link } from "react-router-dom";
-const Item = (props) => {
+import { Rate, Tag } from "antd";
+import { useI18n } from "@/hooks/useI18n";
+
+const Item = ({
+  id,
+  name,
+  image,
+  new_price,
+  old_price,
+  averageRating = 4.8,
+  soldCount = 0,
+}) => {
+  const { formatPrice } = useI18n();
+  const discountPct =
+    old_price > new_price
+      ? Math.round(((old_price - new_price) / old_price) * 100)
+      : 0;
+
   return (
-    <div className="item">
-      <Link to={`/product/${props.id}`}>
-        <img src={props.image} alt="" onClick={window.scrollTo(0,0)}/>
-      </Link>
-      <p>{props.name}</p>
-      <div className="item-prices">
-        <div className="item-price-new">{props.new_price}</div>
-        <div className="item-price-old">{props.old_price}</div>
+    <Link
+      to={`/product/${id}`}
+      onClick={() => window.scrollTo(0, 0)}
+      className="group flex flex-col overflow-hidden rounded-lg border border-gray-100 bg-white transition duration-200 hover:-translate-y-0.5 hover:border-lazada-orange/40 hover:shadow-lg dark:border-gray-800 dark:bg-gray-900"
+    >
+      <div className="relative aspect-[4/5] w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
+        <img
+          src={image}
+          alt={name}
+          loading="lazy"
+          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+        />
+        {discountPct > 0 && (
+          <Tag
+            color="#F57224"
+            className="!absolute !left-2 !top-2 !m-0 !border-0 !font-bold"
+          >
+            -{discountPct}%
+          </Tag>
+        )}
       </div>
-    </div>
+
+      <div className="flex flex-1 flex-col justify-between p-3">
+        <p className="line-clamp-2 mb-2 min-h-[38px] text-[13px] font-medium leading-snug text-gray-800 group-hover:text-lazada-orange dark:text-gray-100">
+          {name}
+        </p>
+
+        <div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-base font-bold text-lazada-orange">
+              {formatPrice(new_price)}
+            </span>
+            {old_price > new_price && (
+              <span className="text-xs text-gray-400 line-through">
+                {formatPrice(old_price)}
+              </span>
+            )}
+          </div>
+
+          <div className="mt-1.5 flex items-center justify-between text-[11px] text-gray-400">
+            <Rate
+              disabled
+              allowHalf
+              defaultValue={averageRating || 4.8}
+              className="!text-[11px]"
+            />
+            <span>{soldCount > 0 ? `${soldCount} sold` : "Mall"}</span>
+          </div>
+        </div>
+      </div>
+    </Link>
   );
 };
 

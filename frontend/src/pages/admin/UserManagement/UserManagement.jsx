@@ -1,21 +1,26 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import "../CategoryManagement/CategoryManagement.css";
+import { Card, Table, Input, Select, Button, Tag } from "antd";
+import { SearchOutlined } from "@ant-design/icons";
 import { usersApi } from "@/lib/api/users.api";
 import { ROLES } from "@/constants/enums";
 import ConfirmModal from "@/components/common/ConfirmModal";
 
 const UserManagement = () => {
   const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [pendingAction, setPendingAction] = useState(null);
 
   const loadUsers = async (q = search) => {
+    setLoading(true);
     try {
       const list = await usersApi.listUsersAdmin(q);
-      setUsers(list);
+      setUsers(list || []);
     } catch (error) {
       toast.error(error.message || "Failed to load users");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -35,85 +40,103 @@ const UserManagement = () => {
     }
   };
 
-  return (
-    <div className="admin-panel-card">
-      <h1>User Management ({users.length})</h1>
-      <div style={{ display: "flex", gap: "10px", marginBottom: "20px" }}>
-        <input
-          placeholder="Search username or email..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          style={{ padding: "8px 12px", borderRadius: "6px", border: "1px solid #d1d5db", flex: 1, maxWidth: "320px" }}
+  const columns = [
+    {
+      title: "User",
+      dataIndex: "username",
+      render: (name) => <strong>{name}</strong>,
+    },
+    { title: "Email", dataIndex: "email" },
+    {
+      title: "Role",
+      dataIndex: "role",
+      render: (role, u) => (
+        <Select
+          size="small"
+          style={{ width: 120 }}
+          value={role}
+          onChange={(val) =>
+            setPendingAction({
+              userId: u.id,
+              payload: { role: val },
+              title: "Change User Role",
+              message: `Change role of ${u.username} to ${val}?`,
+            })
+          }
+          options={[
+            { value: ROLES.CUSTOMER, label: "CUSTOMER" },
+            { value: ROLES.SELLER, label: "SELLER" },
+            { value: ROLES.ADMIN, label: "ADMIN" },
+          ]}
         />
-        <button type="button" className="admin-primary-btn" onClick={() => loadUsers(search)}>
-          Search
-        </button>
-      </div>
+      ),
+    },
+    {
+      title: "Orders / Cancels",
+      render: (_, u) => `${u.totalOrdersCount} / ${u.cancelCount}`,
+    },
+    {
+      title: "Status",
+      render: (_, u) => (
+        <Tag color={u.anonymizedAt ? "default" : u.isActive ? "green" : "red"}>
+          {u.anonymizedAt ? "Anonymized" : u.isActive ? "Active" : "Blocked"}
+        </Tag>
+      ),
+    },
+    {
+      title: "Actions",
+      render: (_, u) => (
+        <Button
+          size="small"
+          danger={u.isActive}
+          onClick={() =>
+            setPendingAction({
+              userId: u.id,
+              payload: { isActive: !u.isActive },
+              title: u.isActive ? "Block User" : "Unblock User",
+              message: `${u.isActive ? "Block" : "Activate"} account "${u.email}"?`,
+              danger: u.isActive,
+            })
+          }
+        >
+          {u.isActive ? "Block" : "Unblock"}
+        </Button>
+      ),
+    },
+  ];
 
-      <div className="fx-table-scroll">
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>User</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Orders / Cancels</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((u) => (
-              <tr key={u.id}>
-                <td><strong>{u.username}</strong></td>
-                <td>{u.email}</td>
-                <td>
-                  <select
-                    value={u.role}
-                    onChange={(e) =>
-                      setPendingAction({
-                        userId: u.id,
-                        payload: { role: e.target.value },
-                        title: "Change User Role",
-                        message: `Change role of ${u.username} to ${e.target.value}?`,
-                      })
-                    }
-                  >
-                    <option value={ROLES.CUSTOMER}>CUSTOMER</option>
-                    <option value={ROLES.SELLER}>SELLER</option>
-                    <option value={ROLES.ADMIN}>ADMIN</option>
-                  </select>
-                </td>
-                <td>
-                  {u.totalOrdersCount} / {u.cancelCount}
-                </td>
-                <td>
-                  <span className={`admin-badge ${u.isActive ? "active" : "inactive"}`}>
-                    {u.anonymizedAt ? "Anonymized" : u.isActive ? "Active" : "Blocked"}
-                  </span>
-                </td>
-                <td>
-                  <button
-                    type="button"
-                    className={`admin-action-btn ${u.isActive ? "danger" : ""}`}
-                    onClick={() =>
-                      setPendingAction({
-                        userId: u.id,
-                        payload: { isActive: !u.isActive },
-                        title: u.isActive ? "Block User" : "Unblock User",
-                        message: `${u.isActive ? "Block" : "Activate"} account "${u.email}"?`,
-                        danger: u.isActive,
-                      })
-                    }
-                  >
-                    {u.isActive ? "Block" : "Unblock"}
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+  return (
+    <Card
+      title={`User Management (${users.length})`}
+      className="shadow-sm"
+      extra={
+        <div className="flex gap-2">
+          <Input
+            placeholder="Search username or email..."
+            prefix={<SearchOutlined className="text-slate-400" />}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onPressEnter={() => loadUsers(search)}
+            style={{ width: 240 }}
+          />
+          <Button
+            type="primary"
+            onClick={() => loadUsers(search)}
+            className="bg-[#F57224] hover:bg-[#D85B12] border-0"
+          >
+            Search
+          </Button>
+        </div>
+      }
+    >
+      <Table
+        rowKey="id"
+        loading={loading}
+        columns={columns}
+        dataSource={users}
+        scroll={{ x: 720 }}
+        pagination={{ pageSize: 10 }}
+      />
 
       <ConfirmModal
         open={Boolean(pendingAction)}
@@ -123,7 +146,7 @@ const UserManagement = () => {
         onConfirm={handleConfirm}
         onCancel={() => setPendingAction(null)}
       />
-    </div>
+    </Card>
   );
 };
 

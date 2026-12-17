@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import "./CategoryManagement.css";
+import { Card, Input, InputNumber, Button, Table, Tag, Space } from "antd";
+import { PlusOutlined } from "@ant-design/icons";
 import { categoriesApi } from "@/lib/api/categories.api";
 import { useShop } from "@/hooks/useShop";
 
@@ -20,7 +21,7 @@ const CategoryManagement = () => {
   const loadCategories = async () => {
     try {
       const list = await categoriesApi.listAllAdmin();
-      setCategories(list);
+      setCategories(list || []);
     } catch (error) {
       toast.error(error.message || "Failed to load categories");
     }
@@ -79,93 +80,77 @@ const CategoryManagement = () => {
   };
 
   return (
-    <div className="admin-panel-card">
-      <h1>Category Management</h1>
-      <form className="admin-inline-form" onSubmit={handleCreate}>
-        <label>
-          Name
-          <input
-            type="text"
-            placeholder="e.g. Accessories"
+    <div className="space-y-5">
+      <Card title="Add New Category" size="small" className="shadow-sm">
+        <form
+          onSubmit={handleCreate}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"
+        >
+          <Input
+            placeholder="Name (e.g. Accessories) *"
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             required
           />
-        </label>
-        <label>
-          Slug (optional)
-          <input
-            type="text"
-            placeholder="e.g. accessories"
+          <Input
+            placeholder="Slug (optional)"
             value={form.slug}
             onChange={(e) => setForm({ ...form, slug: e.target.value })}
           />
-        </label>
-        <label>
-          Description
-          <input
-            type="text"
-            placeholder="Short description"
+          <Input
+            placeholder="Description"
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
           />
-        </label>
-        <label>
-          Sort Order
-          <input
-            type="number"
+          <InputNumber
+            className="w-full"
+            placeholder="Sort Order"
             value={form.sortOrder}
-            onChange={(e) => setForm({ ...form, sortOrder: e.target.value })}
+            onChange={(v) => setForm({ ...form, sortOrder: v ?? 0 })}
           />
-        </label>
-        <button className="admin-primary-btn" type="submit" disabled={submitting}>
-          {submitting ? "Adding..." : "Add Category"}
-        </button>
-      </form>
+          <Button
+            type="primary"
+            htmlType="submit"
+            loading={submitting}
+            icon={<PlusOutlined />}
+            className="bg-[#F57224] hover:bg-[#D85B12] border-0"
+          >
+            Add Category
+          </Button>
+        </form>
+      </Card>
 
-      <table className="admin-table">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Slug</th>
-            <th>Description</th>
-            <th>Order</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {categories.map((cat) => (
-            <tr key={cat.id}>
-              <td>{cat.name}</td>
-              <td><code>{cat.slug}</code></td>
-              <td>{cat.description || "-"}</td>
-              <td>{cat.sortOrder}</td>
-              <td>
-                <span className={`admin-badge ${cat.isActive ? "active" : "inactive"}`}>
-                  {cat.isActive ? "Active" : "Inactive"}
-                </span>
-              </td>
-              <td>
-                <button
-                  type="button"
-                  className="admin-action-btn"
-                  onClick={() => handleToggleActive(cat)}
-                >
-                  {cat.isActive ? "Deactivate" : "Activate"}
-                </button>
-                <button
-                  type="button"
-                  className="admin-action-btn danger"
-                  onClick={() => handleDelete(cat.id)}
-                >
-                  Delete
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <Card title={`Categories (${categories.length})`} className="shadow-sm">
+        <Table
+          rowKey="id"
+          dataSource={categories}
+          scroll={{ x: 640 }}
+          columns={[
+            { title: "Name", dataIndex: "name", render: (v) => <strong>{v}</strong> },
+            { title: "Slug", dataIndex: "slug", render: (s) => <Tag>{s}</Tag> },
+            { title: "Description", dataIndex: "description", render: (d) => d || "—" },
+            { title: "Order", dataIndex: "sortOrder" },
+            {
+              title: "Status",
+              dataIndex: "isActive",
+              render: (a) => <Tag color={a ? "green" : "default"}>{a ? "Active" : "Inactive"}</Tag>,
+            },
+            {
+              title: "Actions",
+              render: (_, cat) => (
+                <Space>
+                  <Button size="small" onClick={() => handleToggleActive(cat)}>
+                    {cat.isActive ? "Deactivate" : "Activate"}
+                  </Button>
+                  <Button size="small" danger onClick={() => handleDelete(cat.id)}>
+                    Delete
+                  </Button>
+                </Space>
+              ),
+            },
+          ]}
+        />
+      </Card>
     </div>
   );
 };

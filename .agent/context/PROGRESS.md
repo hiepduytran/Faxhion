@@ -1,7 +1,7 @@
 # Faxhion Marketplace — Project Progress & Handoff
 
 > **Last Updated:** 2026-12-17
-> **Status:** Enterprise Architecture + Multi-Vendor Marketplace (Tiers 1–3) + **P0 & P1 Commercial Readiness** completed and verified.
+> **Status:** Enterprise Architecture + Multi-Vendor Marketplace (Tiers 1–3) + **P0 & P1 Commercial Readiness** + **Lazada UI/UX Refactor (Ant Design 5 + Tailwind CSS)** completed and verified.
 
 ---
 
@@ -50,6 +50,12 @@
   - Guest Cart (`localStorage` + auto-merge via `POST /cart/merge`), Self-service Account Anonymization (`DELETE /users/me`).
   - Bilingual `i18n` (`VI`/`EN`), `USD`/`VND` currency toggle, Dark Mode (`[data-theme="dark"]`), and PWA (`manifest.webmanifest` + `sw.js`).
 
+### Milestone 7 — Lazada-Inspired UI/UX Refactor (Ant Design 5 + Tailwind CSS)
+- Installed **Ant Design 5 (`antd` + `@ant-design/icons`)** and **Tailwind CSS v3** (`preflight: false` for AntD compatibility, `darkMode: ["class", '[data-theme="dark"]']`), split `vendor-antd` in `vite.config.js`.
+- Wrapped app in Ant Design `<ConfigProvider>` with Lazada signature brand tokens (`#0F146D` Deep Navy, `#F57224` Action Orange, `#2ABBE8` Buy-Now Cyan, `#E91E63` LazMall Pink, `#EFF0F5` Canvas) and automatic `darkAlgorithm` synced to Redux `ui.theme`.
+- Refactored 100% of Storefront, Seller Center, Auth/Profile/Chat/Orders, Common (403/404/ConfirmModal/SkeletonGrid), and Admin Portal (AntD `Layout` + collapsible `#0F146D` `Sider` + `Menu` + `Table`/`Card`/`Statistic`/`Modal`) to Ant Design 5 + Tailwind CSS.
+- Upgraded `RelatedProducts` to fetch category-matched items (`category` + `currentProductId`).
+
 ---
 
 ## 2. Current Seeded Local State & Verification Snapshot
@@ -61,7 +67,7 @@
 - **Verified (2026-12-17):**
   - `prisma db push`: synced all collections & indexes cleanly (`140ms`).
   - `backend` Jest + Supertest: **2/2 suites, 10/10 tests PASSED** (`2.34s`).
-  - `frontend` Vite build: **344 modules transformed**, `3.85s`, 0 errors.
+  - `frontend` Vite build (AntD 5 + Tailwind CSS): **3249 modules transformed**, `10.51s`, 0 errors.
 
 ---
 

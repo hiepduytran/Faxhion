@@ -1,6 +1,14 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import "../CategoryManagement/CategoryManagement.css";
+import { Card, Statistic, Button, Table, Tag, Spin } from "antd";
+import {
+  DownloadOutlined,
+  FileExcelOutlined,
+  DollarOutlined,
+  ShoppingOutlined,
+  TeamOutlined,
+  ShopOutlined,
+} from "@ant-design/icons";
 import { analyticsApi } from "@/lib/api/analytics.api";
 
 const AdminDashboard = () => {
@@ -33,105 +41,164 @@ const AdminDashboard = () => {
     }
   };
 
-  if (loading) return <div className="admin-panel-card">Loading analytics...</div>;
-  if (!data) return <div className="admin-panel-card">No analytics available.</div>;
+  if (loading) {
+    return (
+      <div className="flex justify-center py-20">
+        <Spin size="large" />
+      </div>
+    );
+  }
+  if (!data) return <Card>No analytics available.</Card>;
 
-  const { kpis, dailyRevenue, statusBreakdown, topProducts, lowStockProducts } = data;
+  const { kpis, dailyRevenue, statusBreakdown, topProducts, lowStockProducts } =
+    data;
   const maxDaily = Math.max(1, ...dailyRevenue.map((d) => d.revenue));
 
   return (
-    <div className="admin-panel-card">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-        <h1 style={{ margin: 0 }}>Marketplace Analytics Dashboard</h1>
-        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-          <button type="button" className="admin-primary-btn" onClick={handleExport}>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="m-0 text-xl font-bold text-slate-900 dark:text-slate-100">
+          Marketplace Analytics Dashboard
+        </h1>
+        <div className="flex gap-2 flex-wrap">
+          <Button icon={<DownloadOutlined />} onClick={handleExport}>
             Export CSV
-          </button>
-          <button type="button" className="admin-primary-btn" onClick={handleExportExcel} style={{ background: "#059669" }}>
+          </Button>
+          <Button
+            type="primary"
+            icon={<FileExcelOutlined />}
+            onClick={handleExportExcel}
+            className="bg-emerald-600 hover:bg-emerald-700 border-0"
+          >
             Export Excel (.xlsx)
-          </button>
+          </Button>
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "14px", marginBottom: "28px" }}>
-        <div style={{ padding: "16px", borderRadius: "8px", background: "#eef2ff" }}>
-          <div style={{ fontSize: "12px", color: "#4338ca" }}>Total GMV Revenue</div>
-          <div style={{ fontSize: "24px", fontWeight: 700 }}>${kpis.totalRevenue}</div>
-        </div>
-        <div style={{ padding: "16px", borderRadius: "8px", background: "#ecfdf5" }}>
-          <div style={{ fontSize: "12px", color: "#047857" }}>Platform Commission</div>
-          <div style={{ fontSize: "24px", fontWeight: 700 }}>${kpis.totalPlatformCommission}</div>
-        </div>
-        <div style={{ padding: "16px", borderRadius: "8px", background: "#fefce8" }}>
-          <div style={{ fontSize: "12px", color: "#a16207" }}>Total Orders</div>
-          <div style={{ fontSize: "24px", fontWeight: 700 }}>{kpis.totalOrders}</div>
-        </div>
-        <div style={{ padding: "16px", borderRadius: "8px", background: "#f3f4f6" }}>
-          <div style={{ fontSize: "12px", color: "#374151" }}>Users / Shops</div>
-          <div style={{ fontSize: "24px", fontWeight: 700 }}>
-            {kpis.totalUsers} / {kpis.totalActiveShops}
-          </div>
-        </div>
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card size="small" className="shadow-sm">
+          <Statistic
+            title="Total GMV Revenue"
+            value={kpis.totalRevenue}
+            prefix={<DollarOutlined className="text-[#F57224]" />}
+            valueStyle={{ color: "#F57224", fontWeight: 700 }}
+          />
+        </Card>
+        <Card size="small" className="shadow-sm">
+          <Statistic
+            title="Platform Commission"
+            value={kpis.totalPlatformCommission}
+            prefix="$"
+            valueStyle={{ color: "#10b981", fontWeight: 700 }}
+          />
+        </Card>
+        <Card size="small" className="shadow-sm">
+          <Statistic
+            title="Total Orders"
+            value={kpis.totalOrders}
+            prefix={<ShoppingOutlined className="text-[#0F146D]" />}
+          />
+        </Card>
+        <Card size="small" className="shadow-sm">
+          <Statistic
+            title="Users / Active Shops"
+            value={`${kpis.totalUsers} / ${kpis.totalActiveShops}`}
+            prefix={<TeamOutlined className="text-[#2ABBE8]" />}
+          />
+        </Card>
       </div>
 
-      <h3>Last 7 Days Revenue</h3>
-      <div style={{ display: "flex", alignItems: "flex-end", gap: "12px", height: "160px", padding: "16px", background: "#f9fafb", borderRadius: "8px", marginBottom: "28px" }}>
-        {dailyRevenue.map((day) => {
-          const heightPct = Math.max(6, Math.round((day.revenue / maxDaily) * 100));
-          return (
-            <div key={day.date} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", height: "100%", justifyContent: "flex-end" }}>
-              <small style={{ fontSize: "11px", color: "#374151" }}>${day.revenue}</small>
-              <div style={{ width: "100%", maxWidth: "42px", height: `${heightPct}%`, background: "#6079ff", borderRadius: "6px 6px 0 0" }} />
-              <small style={{ fontSize: "11px", color: "#6b7280" }}>{day.date.slice(5)}</small>
-            </div>
-          );
-        })}
-      </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px" }}>
-        <div>
-          <h3>Top Selling Products</h3>
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Product</th>
-                <th>Price</th>
-                <th>Sold</th>
-              </tr>
-            </thead>
-            <tbody>
-              {topProducts.map((p) => (
-                <tr key={p.id}>
-                  <td>{p.name}</td>
-                  <td>${p.new_price}</td>
-                  <td><strong>{p.soldCount}</strong></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {/* 7-Day Revenue Chart */}
+      <Card title="Last 7 Days Revenue" size="small" className="shadow-sm">
+        <div className="flex items-end gap-3 h-44 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-md">
+          {dailyRevenue.map((day) => {
+            const heightPct = Math.max(
+              6,
+              Math.round((day.revenue / maxDaily) * 100)
+            );
+            return (
+              <div
+                key={day.date}
+                className="flex-1 flex flex-col items-center justify-end gap-1.5 h-full"
+              >
+                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                  ${day.revenue}
+                </span>
+                <div
+                  className="w-full max-w-[44px] bg-gradient-to-t from-[#0F146D] to-[#F57224] rounded-t"
+                  style={{ height: `${heightPct}%` }}
+                />
+                <span className="text-[11px] text-slate-500">
+                  {day.date.slice(5)}
+                </span>
+              </div>
+            );
+          })}
         </div>
+      </Card>
 
-        <div>
-          <h3>Order Status &amp; Low Stock Alerts (≤ 15)</h3>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "16px" }}>
+      {/* Bottom Tables */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <Card
+          title="Top Selling Products"
+          size="small"
+          className="lg:col-span-7 shadow-sm"
+        >
+          <Table
+            rowKey="id"
+            size="small"
+            pagination={false}
+            dataSource={topProducts}
+            columns={[
+              { title: "Product", dataIndex: "name" },
+              {
+                title: "Price",
+                dataIndex: "new_price",
+                render: (v) => <span className="text-[#F57224] font-semibold">${v}</span>,
+              },
+              {
+                title: "Sold",
+                dataIndex: "soldCount",
+                render: (v) => <Tag color="orange">{v}</Tag>,
+              },
+            ]}
+          />
+        </Card>
+
+        <Card
+          title="Order Status & Low Stock Alerts (≤ 15)"
+          size="small"
+          className="lg:col-span-5 shadow-sm space-y-4"
+        >
+          <div className="flex flex-wrap gap-2 mb-4">
             {Object.entries(statusBreakdown).map(([st, count]) => (
-              <span key={st} className="admin-badge active">
+              <Tag key={st} color="blue" className="uppercase font-semibold">
                 {st}: {count}
-              </span>
+              </Tag>
             ))}
           </div>
+
           {lowStockProducts.length === 0 ? (
-            <p style={{ color: "#166534", fontSize: "13px" }}>All products have healthy inventory.</p>
+            <div className="text-sm text-emerald-600 font-medium">
+              All products have healthy inventory.
+            </div>
           ) : (
-            <ul style={{ fontSize: "13px", paddingLeft: "18px" }}>
+            <div className="space-y-2">
               {lowStockProducts.map((p) => (
-                <li key={p.id}>
-                  {p.name} — <strong style={{ color: "#dc2626" }}>{p.stock} left</strong>
-                </li>
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between text-sm p-2 rounded bg-red-50 dark:bg-red-950/20"
+                >
+                  <span className="truncate pr-2">{p.name}</span>
+                  <Tag color="red" className="m-0 font-bold">
+                    {p.stock} left
+                  </Tag>
+                </div>
               ))}
-            </ul>
+            </div>
           )}
-        </div>
+        </Card>
       </div>
     </div>
   );

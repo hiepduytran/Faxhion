@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import "../CategoryManagement/CategoryManagement.css";
+import { Card, Input, InputNumber, Select, Button, Spin } from "antd";
+import { SaveOutlined } from "@ant-design/icons";
 import { settingsApi } from "@/lib/api/settings.api";
 
 const SiteSettings = () => {
@@ -41,119 +42,166 @@ const SiteSettings = () => {
     }
   };
 
-  if (!form) return <div className="admin-panel-card">Loading settings...</div>;
+  if (!form) {
+    return (
+      <div className="flex justify-center py-20">
+        <Spin size="large" />
+      </div>
+    );
+  }
 
   return (
-    <div className="admin-panel-card">
-      <h1>CMS Site Settings</h1>
-      <form onSubmit={handleSave} className="fx-form-stack">
-        <div className="admin-inline-form">
-          <label>
-            Brand / Site Name
-            <input
+    <Card title="CMS Site Settings" className="shadow-sm max-w-4xl">
+      <form onSubmit={handleSave} className="space-y-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 mb-1">
+              Brand / Site Name
+            </label>
+            <Input
               value={form.siteName || ""}
               onChange={(e) => setForm({ ...form, siteName: e.target.value })}
             />
-          </label>
-          <label>
-            Hero Title
-            <input
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 mb-1">
+              Hero Title
+            </label>
+            <Input
               value={form.heroTitle || ""}
               onChange={(e) => setForm({ ...form, heroTitle: e.target.value })}
             />
-          </label>
-          <label>
-            Default Currency
-            <select
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 mb-1">
+              Default Currency
+            </label>
+            <Select
+              className="w-full"
               value={form.defaultCurrency || "USD"}
-              onChange={(e) => setForm({ ...form, defaultCurrency: e.target.value })}
-            >
-              <option value="USD">USD ($)</option>
-              <option value="VND">VND (₫)</option>
-            </select>
-          </label>
-          <label>
-            USD → VND Exchange Rate
-            <input
-              type="number"
-              value={form.exchangeRateVnd || 25000}
-              onChange={(e) => setForm({ ...form, exchangeRateVnd: e.target.value })}
+              onChange={(v) => setForm({ ...form, defaultCurrency: v })}
+              options={[
+                { value: "USD", label: "USD ($)" },
+                { value: "VND", label: "VND (₫)" },
+              ]}
             />
-          </label>
-          <label>
-            VietQR Bank ID
-            <input
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 mb-1">
+              USD → VND Exchange Rate
+            </label>
+            <InputNumber
+              className="w-full"
+              value={form.exchangeRateVnd || 25000}
+              onChange={(v) => setForm({ ...form, exchangeRateVnd: v ?? 25000 })}
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 mb-1">
+              VietQR Bank ID
+            </label>
+            <Input
               value={form.bankId || ""}
               onChange={(e) => setForm({ ...form, bankId: e.target.value })}
             />
-          </label>
-          <label>
-            Bank Account Number
-            <input
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 mb-1">
+              Bank Account Number
+            </label>
+            <Input
               value={form.bankAccount || ""}
-              onChange={(e) => setForm({ ...form, bankAccount: e.target.value })}
+              onChange={(e) =>
+                setForm({ ...form, bankAccount: e.target.value })
+              }
             />
-          </label>
-          <label>
-            Account Holder Name
-            <input
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 mb-1">
+              Account Holder Name
+            </label>
+            <Input
               value={form.bankAccountName || ""}
-              onChange={(e) => setForm({ ...form, bankAccountName: e.target.value })}
+              onChange={(e) =>
+                setForm({ ...form, bankAccountName: e.target.value })
+              }
             />
-          </label>
-          <label>
-            Default Shipping Fee ($)
-            <input
-              type="number"
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 mb-1">
+              Default Shipping Fee ($)
+            </label>
+            <InputNumber
+              className="w-full"
               value={form.defaultShippingFee ?? 5}
-              onChange={(e) => setForm({ ...form, defaultShippingFee: e.target.value })}
+              onChange={(v) => setForm({ ...form, defaultShippingFee: v ?? 5 })}
             />
-          </label>
-          <label>
-            Free Shipping Threshold ($)
-            <input
-              type="number"
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 mb-1">
+              Free Shipping Threshold ($)
+            </label>
+            <InputNumber
+              className="w-full"
               value={form.freeShippingThreshold ?? 100}
-              onChange={(e) => setForm({ ...form, freeShippingThreshold: e.target.value })}
+              onChange={(v) =>
+                setForm({ ...form, freeShippingThreshold: v ?? 100 })
+              }
             />
-          </label>
-          <label>
-            Default Commission (0.1 = 10%)
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              max="0.5"
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 mb-1">
+              Default Commission (0.1 = 10%)
+            </label>
+            <InputNumber
+              className="w-full"
+              step={0.01}
+              min={0}
+              max={0.5}
               value={form.defaultCommissionRate ?? 0.1}
-              onChange={(e) => setForm({ ...form, defaultCommissionRate: e.target.value })}
+              onChange={(v) =>
+                setForm({ ...form, defaultCommissionRate: v ?? 0.1 })
+              }
             />
-          </label>
+          </div>
         </div>
 
-        <label>
-          Terms of Service
-          <textarea
+        <div>
+          <label className="block text-xs font-semibold text-slate-500 mb-1">
+            Terms of Service
+          </label>
+          <Input.TextArea
             rows={3}
             value={form.termsContent || ""}
             onChange={(e) => setForm({ ...form, termsContent: e.target.value })}
           />
-        </label>
-        <label>
-          Return &amp; Refund Policy
-          <textarea
-            rows={3}
-            value={form.returnPolicyContent || ""}
-            onChange={(e) => setForm({ ...form, returnPolicyContent: e.target.value })}
-          />
-        </label>
+        </div>
 
         <div>
-          <button type="submit" className="admin-primary-btn" disabled={saving}>
-            {saving ? "Saving..." : "Save Settings"}
-          </button>
+          <label className="block text-xs font-semibold text-slate-500 mb-1">
+            Return &amp; Refund Policy
+          </label>
+          <Input.TextArea
+            rows={3}
+            value={form.returnPolicyContent || ""}
+            onChange={(e) =>
+              setForm({ ...form, returnPolicyContent: e.target.value })
+            }
+          />
         </div>
+
+        <Button
+          type="primary"
+          htmlType="submit"
+          size="large"
+          loading={saving}
+          icon={<SaveOutlined />}
+          className="bg-[#F57224] hover:bg-[#D85B12] border-0 font-bold"
+        >
+          Save Settings
+        </Button>
       </form>
-    </div>
+    </Card>
   );
 };
 

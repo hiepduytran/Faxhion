@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Provider, useDispatch, useSelector } from "react-redux";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { ConfigProvider, theme as antdTheme } from "antd";
 import toast from "react-hot-toast";
 import { store } from "@/store";
 import { queryClient } from "@/lib/query/queryClient";
@@ -15,16 +16,20 @@ import {
   pushRealtimeNotification,
   resetNotifications,
 } from "@/store/slices/notificationSlice";
+import { selectTheme } from "@/store/slices/uiSlice";
 import { connectSocket, disconnectSocket } from "@/lib/realtime/socketClient";
 
 function AppBootstrap({ children }) {
   const dispatch = useDispatch();
   const isAuthenticated = useSelector(selectIsAuthenticated);
   const authLoading = useSelector(selectAuthLoading);
+  const currentTheme = useSelector(selectTheme);
 
   useEffect(() => {
-    const savedTheme = window.localStorage.getItem("faxhion_theme") || "light";
-    document.documentElement.setAttribute("data-theme", savedTheme);
+    document.documentElement.setAttribute("data-theme", currentTheme);
+  }, [currentTheme]);
+
+  useEffect(() => {
     dispatch(fetchCurrentUser());
   }, [dispatch]);
 
@@ -52,7 +57,39 @@ function AppBootstrap({ children }) {
     };
   }, [authLoading, isAuthenticated, dispatch]);
 
-  return children;
+  return (
+    <ConfigProvider
+      theme={{
+        algorithm:
+          currentTheme === "dark"
+            ? antdTheme.darkAlgorithm
+            : antdTheme.defaultAlgorithm,
+        token: {
+          colorPrimary: "#F57224",
+          colorInfo: "#0F146D",
+          colorLink: "#0F146D",
+          borderRadius: 6,
+          fontFamily:
+            "'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+        },
+        components: {
+          Button: {
+            fontWeight: 600,
+          },
+          Layout: {
+            siderBg: currentTheme === "dark" ? "#111827" : "#0F146D",
+            headerBg: currentTheme === "dark" ? "#111827" : "#FFFFFF",
+          },
+          Menu: {
+            darkItemBg: "transparent",
+            darkItemSelectedBg: "#F57224",
+          },
+        },
+      }}
+    >
+      {children}
+    </ConfigProvider>
+  );
 }
 
 export function AppProviders({ children }) {

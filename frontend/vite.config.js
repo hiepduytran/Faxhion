@@ -17,6 +17,9 @@ export default defineConfig({
             if (id.includes("react-dom") || id.includes("react-router")) {
               return "vendor-react";
             }
+            if (id.includes("antd") || id.includes("@ant-design")) {
+              return "vendor-antd";
+            }
             if (
               id.includes("@reduxjs/toolkit") ||
               id.includes("react-redux") ||

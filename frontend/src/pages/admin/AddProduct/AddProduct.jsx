@@ -1,6 +1,7 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
-import "./AddProduct.css";
+import { Card, Input, InputNumber, Select, Button } from "antd";
+import { PlusOutlined, CloudUploadOutlined } from "@ant-design/icons";
 import uploadArea from "@/assets/admin/upload_area.svg";
 import { uploadsApi } from "@/lib/api/uploads.api";
 import { productsApi } from "@/lib/api/products.api";
@@ -22,15 +23,8 @@ const AddProduct = () => {
   const [productDetails, setProductDetails] = useState(defaultProductDetails);
   const [submitting, setSubmitting] = useState(false);
 
-  const imgHandler = (e) => {
-    setImage(e.target.files[0] || null);
-  };
-
-  const changeHandler = (e) => {
-    setProductDetails({ ...productDetails, [e.target.name]: e.target.value });
-  };
-
-  const addProduct = async () => {
+  const addProduct = async (e) => {
+    e.preventDefault();
     if (!image) {
       toast.error("Please select a product image");
       return;
@@ -67,107 +61,157 @@ const AddProduct = () => {
   };
 
   return (
-    <div className="add-product">
-      <div className="addproduct-itemfield">
-        <p>Product Title</p>
-        <input
-          value={productDetails.name}
-          onChange={changeHandler}
-          type="text"
-          name="name"
-          placeholder="Type here"
-        />
-      </div>
-      <div className="addproduct-price">
-        <div className="addproduct-itemfield">
-          <p>Price</p>
-          <input
-            value={productDetails.old_price}
-            onChange={changeHandler}
-            type="number"
-            name="old_price"
-            placeholder="Type here"
+    <Card title="Add New Product" className="max-w-3xl shadow-sm">
+      <form onSubmit={addProduct} className="space-y-4">
+        <div>
+          <label className="block text-xs font-semibold text-slate-500 mb-1">
+            Product Title *
+          </label>
+          <Input
+            size="large"
+            value={productDetails.name}
+            onChange={(e) =>
+              setProductDetails({ ...productDetails, name: e.target.value })
+            }
+            placeholder="e.g. Classic Tailored Blazer"
+            required
           />
         </div>
-        <div className="addproduct-itemfield">
-          <p>Offer Price</p>
-          <input
-            value={productDetails.new_price}
-            onChange={changeHandler}
-            type="number"
-            name="new_price"
-            placeholder="Type here"
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 mb-1">
+              Original Price ($) *
+            </label>
+            <InputNumber
+              size="large"
+              className="w-full"
+              min={0}
+              value={productDetails.old_price === "" ? null : Number(productDetails.old_price)}
+              onChange={(v) =>
+                setProductDetails({ ...productDetails, old_price: v ?? "" })
+              }
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 mb-1">
+              Offer Price ($) *
+            </label>
+            <InputNumber
+              size="large"
+              className="w-full"
+              min={0}
+              value={productDetails.new_price === "" ? null : Number(productDetails.new_price)}
+              onChange={(v) =>
+                setProductDetails({ ...productDetails, new_price: v ?? "" })
+              }
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 mb-1">
+              Stock Quantity
+            </label>
+            <InputNumber
+              size="large"
+              className="w-full"
+              min={0}
+              value={productDetails.stock}
+              onChange={(v) =>
+                setProductDetails({ ...productDetails, stock: v ?? 100 })
+              }
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-slate-500 mb-1">
+            Category
+          </label>
+          <Select
+            size="large"
+            className="w-full"
+            value={productDetails.category}
+            onChange={(val) =>
+              setProductDetails({ ...productDetails, category: val })
+            }
+            options={
+              categories.length > 0
+                ? categories.map((cat) => ({
+                    value: cat.slug,
+                    label: cat.name,
+                  }))
+                : [
+                    { value: "women", label: "Women" },
+                    { value: "men", label: "Men" },
+                    { value: "kid", label: "Kid" },
+                  ]
+            }
           />
         </div>
-      </div>
-      <div className="addproduct-itemfield">
-        <p>Description</p>
-        <textarea
-          value={productDetails.description}
-          onChange={changeHandler}
-          name="description"
-          placeholder="Type here"
-        />
-      </div>
-      <div className="addproduct-itemfield">
-        <p>Stock Quantity</p>
-        <input
-          value={productDetails.stock}
-          onChange={changeHandler}
-          type="number"
-          min="0"
-          name="stock"
-          placeholder="100"
-        />
-      </div>
-      <div className="addproduct-itemfield">
-        <p>Product Category</p>
-        <select
-          value={productDetails.category}
-          onChange={changeHandler}
-          name="category"
-          className="add-product-selector"
+
+        <div>
+          <label className="block text-xs font-semibold text-slate-500 mb-1">
+            Description
+          </label>
+          <Input.TextArea
+            rows={4}
+            value={productDetails.description}
+            onChange={(e) =>
+              setProductDetails({
+                ...productDetails,
+                description: e.target.value,
+              })
+            }
+            placeholder="Describe material, fit, and care instructions..."
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-slate-500 mb-2">
+            Product Image *
+          </label>
+          <label
+            htmlFor="admin-add-file-input"
+            className="inline-flex flex-col items-center justify-center w-40 h-40 rounded-md border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-[#F57224] cursor-pointer overflow-hidden bg-slate-50 dark:bg-slate-800/50"
+          >
+            {image ? (
+              <img
+                src={URL.createObjectURL(image)}
+                alt="Preview"
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="text-center p-3 text-slate-400">
+                <img src={uploadArea} alt="Upload" className="w-12 mx-auto mb-2 opacity-70" />
+                <div className="text-xs flex items-center justify-center gap-1">
+                  <CloudUploadOutlined /> Click to upload
+                </div>
+              </div>
+            )}
+          </label>
+          <input
+            onChange={(e) => setImage(e.target.files?.[0] || null)}
+            type="file"
+            id="admin-add-file-input"
+            accept="image/*"
+            className="hidden"
+          />
+        </div>
+
+        <Button
+          type="primary"
+          htmlType="submit"
+          size="large"
+          loading={submitting}
+          icon={<PlusOutlined />}
+          className="bg-[#F57224] hover:bg-[#D85B12] border-0 font-bold px-8"
         >
-          {categories.length > 0 ? (
-            categories.map((cat) => (
-              <option key={cat.slug} value={cat.slug}>
-                {cat.name}
-              </option>
-            ))
-          ) : (
-            <>
-              <option value="women">Women</option>
-              <option value="men">Men</option>
-              <option value="kid">Kid</option>
-            </>
-          )}
-        </select>
-      </div>
-      <div className="addproduct-itemfield">
-        <label htmlFor="file-input">
-          <img
-            src={image ? URL.createObjectURL(image) : uploadArea}
-            className="addproduct-thumnail-img"
-            alt="Upload product"
-          />
-        </label>
-        <input
-          onChange={imgHandler}
-          type="file"
-          name="image"
-          id="file-input"
-          accept="image/*"
-          hidden
-        />
-      </div>
-      <button
-        onClick={addProduct}
-        disabled={submitting}
-        className="addproduct-btn"
-      >
-        {submitting ? "ADDING..." : "ADD"}
-      </button>
-    </div>
+          Add Product
+        </Button>
+      </form>
+    </Card>
   );
 };
 

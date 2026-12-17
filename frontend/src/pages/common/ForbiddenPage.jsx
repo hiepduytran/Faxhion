@@ -1,15 +1,25 @@
 import { Link } from "react-router-dom";
+import { Result, Button } from "antd";
 
 const ForbiddenPage = () => (
-  <div className="fx-page-shell" style={{ textAlign: "center", padding: "80px 20px" }}>
-    <h1 style={{ fontSize: "56px", margin: 0, color: "#dc2626" }}>403</h1>
-    <h2>Access Denied</h2>
-    <p style={{ color: "var(--fx-muted)", marginBottom: "24px" }}>
-      You do not have permission to access this area.
-    </p>
-    <Link to="/" className="fx-btn-primary" style={{ textDecoration: "none" }}>
-      Return to Storefront
-    </Link>
+  <div className="lazada-container py-16">
+    <div className="bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800 shadow-sm py-8">
+      <Result
+        status="403"
+        title="403 — Access Denied"
+        subTitle="Sorry, you do not have permission to access this area."
+        extra={
+          <Link to="/">
+            <Button
+              type="primary"
+              className="bg-[#F57224] hover:bg-[#D85B12] border-0"
+            >
+              Return to Storefront
+            </Button>
+          </Link>
+        }
+      />
+    </div>
   </div>
 );
 

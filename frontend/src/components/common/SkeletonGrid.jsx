@@ -1,19 +1,15 @@
+import { Card, Skeleton } from "antd";
+
 const SkeletonGrid = ({ count = 8 }) => {
   return (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
-        gap: "20px",
-        padding: "20px 0",
-      }}
-    >
+    <div className="grid grid-cols-2 gap-4 py-4 sm:grid-cols-3 lg:grid-cols-4">
       {Array.from({ length: count }).map((_, idx) => (
-        <div key={idx} className="fx-skeleton-card">
-          <div className="fx-skeleton-img" />
-          <div className="fx-skeleton-line" style={{ width: "80%" }} />
-          <div className="fx-skeleton-line" style={{ width: "45%" }} />
-        </div>
+        <Card key={idx} className="overflow-hidden rounded-lg border-0 shadow-sm">
+          <Skeleton.Image active className="!h-44 !w-full" />
+          <div className="mt-3">
+            <Skeleton active paragraph={{ rows: 2 }} title={false} />
+          </div>
+        </Card>
       ))}
     </div>
   );

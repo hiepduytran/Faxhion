@@ -4,9 +4,9 @@ import Footer from "@/components/shop/Footer/Footer";
 
 const ShopLayout = () => {
   return (
-    <div className="shop-layout">
+    <div className="flex min-h-screen flex-col bg-[#EFF0F5] dark:bg-[#0B1120]">
       <Navbar />
-      <main>
+      <main className="flex-1">
         <Outlet />
       </main>
       <Footer />

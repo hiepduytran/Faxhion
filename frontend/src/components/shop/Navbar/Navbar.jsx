@@ -1,10 +1,32 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useForm } from "react-hook-form";
-import "./Navbar.css";
+import {
+  Badge,
+  Button,
+  Dropdown,
+  Input,
+  Popover,
+  Avatar,
+  Drawer,
+  Tag,
+} from "antd";
+import {
+  ShoppingCartOutlined,
+  BellOutlined,
+  SearchOutlined,
+  UserOutlined,
+  ShopOutlined,
+  MessageOutlined,
+  HeartOutlined,
+  MenuOutlined,
+  DashboardOutlined,
+  LogoutOutlined,
+  OrderedListOutlined,
+  SunOutlined,
+  MoonOutlined,
+  GlobalOutlined,
+} from "@ant-design/icons";
 import logo from "@/assets/shop/logo.png";
-import cart_icon from "@/assets/shop/cart_icon.png";
-import nav_dropdown from "@/assets/shop/nav_dropdown.png";
 import { useShop } from "@/hooks/useShop";
 import { useAuth } from "@/hooks/useAuth";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -12,34 +34,25 @@ import { useI18n } from "@/hooks/useI18n";
 import { productsApi } from "@/lib/api/products.api";
 
 const Navbar = () => {
-  const [menu, setMenu] = useState("shop");
   const { user, getTotalCartItems, wishlistIds } = useShop();
   const { isAuthenticated, isAdmin, logout } = useAuth();
   const { notifications, unreadCount, markAllRead } = useNotifications();
-  const { lang, currency, theme, t, toggleLang, toggleCurrency, toggleTheme } = useI18n();
+  const { lang, currency, theme, t, formatPrice, toggleLang, toggleCurrency, toggleTheme } =
+    useI18n();
+
   const location = useLocation();
-  const menuRef = useRef(null);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [isNotifOpen, setIsNotifOpen] = useState(false);
-  const { register, handleSubmit, watch } = useForm();
   const navigate = useNavigate();
 
+  const [searchText, setSearchText] = useState("");
   const [suggestions, setSuggestions] = useState([]);
-  const searchValue = watch("search", "");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const searchBoxRef = useRef(null);
 
   useEffect(() => {
-    const path = location.pathname;
-    if (path === "/") setMenu("shop");
-    else if (path === "/men") setMenu("men");
-    else if (path === "/women") setMenu("women");
-    else if (path === "/kids") setMenu("kids");
-  }, [location.pathname]);
-
-  useEffect(() => {
-    const q = (searchValue || "").trim();
+    const q = searchText.trim();
     if (q.length < 2) {
       setSuggestions([]);
-      return;
+      return undefined;
     }
     const timer = setTimeout(() => {
       productsApi
@@ -48,15 +61,21 @@ const Navbar = () => {
         .catch(() => setSuggestions([]));
     }, 220);
     return () => clearTimeout(timer);
-  }, [searchValue]);
+  }, [searchText]);
 
-  const dropdownToggle = (e) => {
-    menuRef.current.classList.toggle("nav-menu-visible");
-    e.target.classList.toggle("open");
-  };
+  useEffect(() => {
+    const onDocClick = (e) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target)) {
+        setSuggestions([]);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, []);
 
-  const onSubmit = async (data) => {
-    const keyword = data.search;
+  const handleSearch = async (value) => {
+    const keyword = (value ?? searchText).trim();
+    if (!keyword) return;
     setSuggestions([]);
     try {
       const products = await productsApi.search(keyword);
@@ -69,255 +88,364 @@ const Navbar = () => {
   };
 
   const handleLogout = async () => {
-    setIsDropdownOpen(false);
     await logout();
     navigate("/");
   };
 
-  return (
-    <div className="navbar">
-      <Link style={{ textDecoration: "none" }} to="/">
-        <div className="nav-logo">
-          <img src={logo} alt="Faxhion" />
-          <p>Faxhion</p>
-        </div>
-      </Link>
-      <img
-        className="nav-dropdown"
-        onClick={dropdownToggle}
-        src={nav_dropdown}
-        alt=""
-      />
-      <ul className="nav-menu" ref={menuRef}>
-        <li>
-          <Link style={{ textDecoration: "none" }} to="/">Shop</Link>
-          {menu === "shop" ? <hr /> : ""}
-        </li>
-        <li>
-          <Link style={{ textDecoration: "none" }} to="/men">Men</Link>
-          {menu === "men" ? <hr /> : ""}
-        </li>
-        <li>
-          <Link style={{ textDecoration: "none" }} to="/women">Women</Link>
-          {menu === "women" ? <hr /> : ""}
-        </li>
-        <li>
-          <Link style={{ textDecoration: "none" }} to="/kids">Kids</Link>
-          {menu === "kids" ? <hr /> : ""}
-        </li>
-        <li className="search-container" style={{ position: "relative" }}>
-          <form onSubmit={handleSubmit(onSubmit)}>
-            <input
-              {...register("search", { required: true })}
-              placeholder="Search product..."
-              autoComplete="off"
-            />
-            <button type="submit">Search</button>
-          </form>
-          {suggestions.length > 0 && (
-            <div
-              style={{
-                position: "absolute",
-                top: "100%",
-                left: 0,
-                right: 0,
-                background: "#fff",
-                border: "1px solid #e5e7eb",
-                borderRadius: "8px",
-                boxShadow: "0 10px 25px rgba(0,0,0,0.1)",
-                zIndex: 50,
-                marginTop: "4px",
-                overflow: "hidden",
-              }}
-            >
-              {suggestions.map((item) => (
-                <div
-                  key={item.id}
-                  onClick={() => {
-                    setSuggestions([]);
-                    navigate(`/product/${item.id}`);
-                  }}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "10px",
-                    padding: "8px 12px",
-                    cursor: "pointer",
-                    borderBottom: "1px solid #f3f4f6",
-                  }}
-                >
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    style={{ width: "36px", height: "36px", objectFit: "cover", borderRadius: "4px" }}
-                  />
-                  <div style={{ fontSize: "13px" }}>
-                    <div style={{ fontWeight: 500 }}>{item.name}</div>
-                    <div style={{ color: "#ff4141" }}>${item.new_price}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </li>
-      </ul>
-      <div className="nav-login-cart">
-        <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
-          <button type="button" className="fx-mini-btn" onClick={toggleLang} title="Switch Language">
-            {lang.toUpperCase()}
-          </button>
-          <button type="button" className="fx-mini-btn" onClick={toggleCurrency} title="Switch Currency">
-            {currency}
-          </button>
-          <button type="button" className="fx-mini-btn" onClick={toggleTheme} title="Toggle Dark Mode">
-            {theme === "dark" ? "☀️" : "🌙"}
-          </button>
-        </div>
-        {!isAuthenticated && (
-          <Link style={{ textDecoration: "none" }} to="/login">
-            <button>{t("login")}</button>
-          </Link>
-        )}
-        <Link style={{ textDecoration: "none" }} to="/cart">
-          <img src={cart_icon} alt="Cart" />
-        </Link>
-        <div className="nav-cart-count">{getTotalCartItems()}</div>
-        {isAuthenticated && (
-          <div style={{ position: "relative" }}>
-            <button
-              type="button"
-              onClick={() => setIsNotifOpen(!isNotifOpen)}
-              title="Notifications"
-              style={{
-                background: "transparent",
-                border: "none",
-                cursor: "pointer",
-                fontSize: "20px",
-                position: "relative",
-                width: "auto",
-                height: "auto",
-                padding: "4px",
-              }}
-            >
-              🔔
-              {unreadCount > 0 && (
-                <span
-                  style={{
-                    position: "absolute",
-                    top: "-4px",
-                    right: "-6px",
-                    background: "#ef4444",
-                    color: "#fff",
-                    borderRadius: "999px",
-                    fontSize: "10px",
-                    padding: "1px 5px",
-                  }}
-                >
-                  {unreadCount}
-                </span>
-              )}
-            </button>
-            {isNotifOpen && (
-              <div
-                style={{
-                  position: "absolute",
-                  right: 0,
-                  top: "120%",
-                  width: "300px",
-                  background: "#fff",
-                  border: "1px solid #e5e7eb",
-                  borderRadius: "10px",
-                  boxShadow: "0 10px 25px rgba(0,0,0,0.12)",
-                  zIndex: 60,
-                  padding: "12px",
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
-                  <strong>Notifications</strong>
-                  {unreadCount > 0 && (
-                    <span
-                      onClick={markAllRead}
-                      style={{ fontSize: "12px", color: "#6079ff", cursor: "pointer" }}
-                    >
-                      Mark all read
-                    </span>
-                  )}
-                </div>
-                {notifications.length === 0 ? (
-                  <p style={{ fontSize: "12px", color: "#6b7280", margin: 0 }}>No notifications yet.</p>
-                ) : (
-                  notifications.slice(0, 6).map((n) => (
-                    <div
-                      key={n._id}
-                      onClick={() => {
-                        setIsNotifOpen(false);
-                        if (n.link) navigate(n.link);
-                      }}
-                      style={{
-                        padding: "8px",
-                        borderRadius: "6px",
-                        background: n.isRead ? "#fff" : "#eef2ff",
-                        marginBottom: "6px",
-                        cursor: "pointer",
-                        fontSize: "12px",
-                      }}
-                    >
-                      <div style={{ fontWeight: 600 }}>{n.title}</div>
-                      <div style={{ color: "#4b5563" }}>{n.message}</div>
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
-        )}
-        {isAuthenticated && (
-          <div
-            className="user-infor"
-            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-          >
-            <img src={user.avatar_url} alt={user.username || "Profile"} />
-            {isDropdownOpen && (
-              <div className="dropdown-modal">
-                <div className="modal-content">
-                  <ul>
-                    {isAdmin && (
-                      <Link style={{ textDecoration: "none" }} to="/admin/dashboard">
-                        <li>Admin Portal</li>
-                      </Link>
-                    )}
-                    <Link style={{ textDecoration: "none" }} to="/seller/dashboard">
-                      <li>Seller Center</li>
-                    </Link>
-                    <Link style={{ textDecoration: "none" }} to="/chat">
-                      <li>Messages (Chat)</li>
-                    </Link>
-                    <Link style={{ textDecoration: "none" }} to="/shop/faxhion-official">
-                      <li>Official Store</li>
-                    </Link>
-                    <Link style={{ textDecoration: "none" }} to="/wishlist">
-                      <li>Wishlist ({wishlistIds.length})</li>
-                    </Link>
-                    <Link
-                      style={{ textDecoration: "none" }}
-                      to="/update_information"
-                    >
-                      <li>Profile &amp; Addresses</li>
-                    </Link>
-                    <Link style={{ textDecoration: "none" }} to="/order_detail">
-                      <li>Order List</li>
-                    </Link>
-                    <div onClick={handleLogout}>
-                      <li>Logout</li>
-                    </div>
-                  </ul>
-                </div>
-              </div>
-            )}
-          </div>
+  const userMenuItems = [
+    ...(isAdmin
+      ? [
+          {
+            key: "admin",
+            icon: <DashboardOutlined />,
+            label: t("adminPortal"),
+            onClick: () => navigate("/admin/dashboard"),
+          },
+        ]
+      : []),
+    {
+      key: "seller",
+      icon: <ShopOutlined />,
+      label: t("sellerCenter"),
+      onClick: () => navigate("/seller/dashboard"),
+    },
+    {
+      key: "chat",
+      icon: <MessageOutlined />,
+      label: t("messages"),
+      onClick: () => navigate("/chat"),
+    },
+    {
+      key: "wishlist",
+      icon: <HeartOutlined />,
+      label: `${t("wishlist")} (${wishlistIds.length})`,
+      onClick: () => navigate("/wishlist"),
+    },
+    {
+      key: "orders",
+      icon: <OrderedListOutlined />,
+      label: t("orderList"),
+      onClick: () => navigate("/order_detail"),
+    },
+    {
+      key: "profile",
+      icon: <UserOutlined />,
+      label: t("profileAddresses"),
+      onClick: () => navigate("/update_information"),
+    },
+    { type: "divider" },
+    {
+      key: "logout",
+      icon: <LogoutOutlined />,
+      danger: true,
+      label: t("logout"),
+      onClick: handleLogout,
+    },
+  ];
+
+  const notificationContent = (
+    <div className="w-80">
+      <div className="mb-2 flex items-center justify-between border-b border-gray-100 pb-2 dark:border-gray-700">
+        <span className="font-semibold">Notifications</span>
+        {unreadCount > 0 && (
+          <Button type="link" size="small" onClick={markAllRead}>
+            Mark all read
+          </Button>
         )}
       </div>
+      {notifications.length === 0 ? (
+        <p className="py-4 text-center text-xs text-gray-400">
+          No notifications yet.
+        </p>
+      ) : (
+        <div className="max-h-72 space-y-1.5 overflow-y-auto">
+          {notifications.slice(0, 8).map((n) => (
+            <div
+              key={n._id}
+              onClick={() => n.link && navigate(n.link)}
+              className={`cursor-pointer rounded-md p-2 text-xs transition ${
+                n.isRead
+                  ? "hover:bg-gray-50 dark:hover:bg-gray-800"
+                  : "bg-orange-50 hover:bg-orange-100 dark:bg-slate-800"
+              }`}
+            >
+              <div className="font-semibold text-gray-800 dark:text-gray-100">
+                {n.title}
+              </div>
+              <div className="text-gray-500 dark:text-gray-400">{n.message}</div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
+  );
+
+  const navLinks = [
+    { to: "/", label: t("shop") },
+    { to: "/men", label: t("men") },
+    { to: "/women", label: t("women") },
+    { to: "/kids", label: t("kids") },
+    { to: "/shop/faxhion-official", label: "Faxhion Mall" },
+  ];
+
+  return (
+    <header className="no-print sticky top-0 z-50 w-full shadow-sm">
+      {/* Lazada Top Utility Bar */}
+      <div className="bg-[#0F146D] text-[11px] text-white/90">
+        <div className="lazada-container flex h-8 items-center justify-between gap-4">
+          <div className="hidden items-center gap-5 sm:flex">
+            <Link to="/seller/dashboard" className="hover:text-lazada-orange">
+              SELL ON FAXHION
+            </Link>
+            <Link to="/shop/faxhion-official" className="hover:text-lazada-orange">
+              FAXHION MALL
+            </Link>
+            <Link to="/order_detail" className="hover:text-lazada-orange">
+              TRACK MY ORDER
+            </Link>
+          </div>
+          <div className="ml-auto flex items-center gap-3">
+            <button
+              type="button"
+              onClick={toggleLang}
+              className="flex cursor-pointer items-center gap-1 border-0 bg-transparent text-[11px] text-white/90 hover:text-lazada-orange"
+            >
+              <GlobalOutlined /> {lang.toUpperCase()}
+            </button>
+            <span className="opacity-30">|</span>
+            <button
+              type="button"
+              onClick={toggleCurrency}
+              className="cursor-pointer border-0 bg-transparent text-[11px] font-medium text-white/90 hover:text-lazada-orange"
+            >
+              {currency}
+            </button>
+            <span className="opacity-30">|</span>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="flex cursor-pointer items-center gap-1 border-0 bg-transparent text-[11px] text-white/90 hover:text-lazada-orange"
+            >
+              {theme === "dark" ? <SunOutlined /> : <MoonOutlined />}
+            </button>
+            {!isAuthenticated && (
+              <>
+                <span className="opacity-30">|</span>
+                <Link to="/login" className="font-semibold text-lazada-orange">
+                  {t("login").toUpperCase()} / SIGNUP
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Lazada Main Search & Action Bar */}
+      <div className="bg-white dark:bg-gray-900">
+        <div className="lazada-container flex h-[68px] items-center gap-3 md:gap-6">
+          {/* Mobile menu trigger */}
+          <Button
+            type="text"
+            icon={<MenuOutlined className="text-lg" />}
+            onClick={() => setMobileMenuOpen(true)}
+            className="md:hidden"
+          />
+
+          {/* Brand Logo */}
+          <Link to="/" className="flex shrink-0 items-center gap-2">
+            <img src={logo} alt="Faxhion" className="h-9 w-9 object-contain" />
+            <div className="leading-none">
+              <span className="text-xl font-extrabold tracking-tight text-[#0F146D] dark:text-white">
+                FAXHION
+              </span>
+              <span className="block text-[10px] font-semibold tracking-widest text-lazada-orange">
+                MARKETPLACE
+              </span>
+            </div>
+          </Link>
+
+          {/* Lazada Wide Search Bar */}
+          <div ref={searchBoxRef} className="relative flex-1 max-w-2xl">
+            <div className="flex overflow-hidden rounded-md border-2 border-lazada-orange bg-[#EFF0F5] dark:bg-gray-800">
+              <Input
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                onPressEnter={() => handleSearch(searchText)}
+                placeholder={t("searchPlaceholder")}
+                variant="borderless"
+                className="h-10 bg-transparent px-3 text-sm"
+              />
+              <Button
+                type="primary"
+                icon={<SearchOutlined />}
+                onClick={() => handleSearch(searchText)}
+                className="!h-10 !rounded-none !bg-lazada-orange !px-5 hover:!bg-lazada-orangeDark"
+              />
+            </div>
+
+            {suggestions.length > 0 && (
+              <div className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-md border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-900">
+                {suggestions.map((item) => (
+                  <div
+                    key={item.id}
+                    onClick={() => {
+                      setSuggestions([]);
+                      setSearchText("");
+                      navigate(`/product/${item.id}`);
+                    }}
+                    className="flex cursor-pointer items-center gap-3 border-b border-gray-100 px-3 py-2 hover:bg-orange-50 dark:border-gray-800 dark:hover:bg-gray-800"
+                  >
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="h-10 w-10 rounded object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-medium text-gray-800 dark:text-gray-100">
+                        {item.name}
+                      </div>
+                      <div className="text-xs font-semibold text-lazada-orange">
+                        {formatPrice(item.new_price)}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Right Actions: Cart, Notifications, Chat, Account */}
+          <div className="flex shrink-0 items-center gap-2 md:gap-4">
+            <Link to="/cart" className="flex items-center">
+              <Badge count={getTotalCartItems()} color="#F57224" showZero>
+                <ShoppingCartOutlined className="text-2xl text-[#0F146D] hover:text-lazada-orange dark:text-gray-100" />
+              </Badge>
+            </Link>
+
+            {isAuthenticated && (
+              <>
+                <Popover
+                  content={notificationContent}
+                  trigger="click"
+                  placement="bottomRight"
+                >
+                  <button
+                    type="button"
+                    className="cursor-pointer border-0 bg-transparent p-1"
+                  >
+                    <Badge count={unreadCount} size="small" color="#E91E63">
+                      <BellOutlined className="text-xl text-[#0F146D] hover:text-lazada-orange dark:text-gray-100" />
+                    </Badge>
+                  </button>
+                </Popover>
+
+                <Link
+                  to="/chat"
+                  className="hidden sm:inline-flex"
+                  title={t("messages")}
+                >
+                  <MessageOutlined className="text-xl text-[#0F146D] hover:text-lazada-orange dark:text-gray-100" />
+                </Link>
+
+                <Dropdown
+                  menu={{ items: userMenuItems }}
+                  placement="bottomRight"
+                  trigger={["click"]}
+                >
+                  <button
+                    type="button"
+                    className="flex cursor-pointer items-center gap-2 rounded-full border border-gray-200 bg-gray-50 py-1 pl-1 pr-2.5 hover:border-lazada-orange dark:border-gray-700 dark:bg-gray-800"
+                  >
+                    <Avatar
+                      size="small"
+                      src={user?.avatar_url}
+                      icon={<UserOutlined />}
+                    />
+                    <span className="hidden max-w-[90px] truncate text-xs font-medium text-gray-700 dark:text-gray-200 lg:inline">
+                      {user?.username}
+                    </span>
+                  </button>
+                </Dropdown>
+              </>
+            )}
+
+            {!isAuthenticated && (
+              <Link to="/login" className="hidden sm:inline-block">
+                <Button type="primary" className="!bg-lazada-orange hover:!bg-lazada-orangeDark">
+                  {t("login")}
+                </Button>
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {/* Category Quick Strip */}
+        <nav className="hidden border-t border-gray-100 bg-white dark:border-gray-800 dark:bg-gray-900 md:block">
+          <div className="lazada-container flex h-10 items-center gap-6 text-sm font-medium">
+            {navLinks.map((item) => {
+              const active = location.pathname === item.to;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={`flex h-full items-center border-b-2 transition ${
+                    active
+                      ? "border-lazada-orange font-semibold text-lazada-orange"
+                      : "border-transparent text-gray-600 hover:text-lazada-orange dark:text-gray-300"
+                  }`}
+                >
+                  {item.label}
+                  {item.to === "/shop/faxhion-official" && (
+                    <Tag color="#E91E63" className="!ml-1.5 !mr-0 !px-1.5 !text-[10px] !leading-4">
+                      MALL
+                    </Tag>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      </div>
+
+      {/* Mobile Navigation Drawer */}
+      <Drawer
+        title="Faxhion Menu"
+        placement="left"
+        onClose={() => setMobileMenuOpen(false)}
+        open={mobileMenuOpen}
+        width={260}
+      >
+        <div className="flex flex-col gap-3">
+          {navLinks.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-md px-3 py-2 text-sm font-medium hover:bg-orange-50 hover:text-lazada-orange"
+            >
+              {item.label}
+            </Link>
+          ))}
+          <hr className="border-gray-200" />
+          <Link
+            to="/seller/dashboard"
+            onClick={() => setMobileMenuOpen(false)}
+            className="rounded-md px-3 py-2 text-sm font-medium text-[#0F146D]"
+          >
+            {t("sellerCenter")}
+          </Link>
+          {isAdmin && (
+            <Link
+              to="/admin/dashboard"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-md px-3 py-2 text-sm font-medium text-lazada-orange"
+            >
+              {t("adminPortal")}
+            </Link>
+          )}
+        </div>
+      </Drawer>
+    </header>
   );
 };
 

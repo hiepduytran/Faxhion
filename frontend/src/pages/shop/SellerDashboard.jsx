@@ -1,6 +1,29 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
+import {
+  Tabs,
+  Card,
+  Statistic,
+  Table,
+  Button,
+  Input,
+  InputNumber,
+  Select,
+  Tag,
+  Spin,
+  Alert,
+} from "antd";
+import {
+  ShopOutlined,
+  DollarOutlined,
+  ShoppingOutlined,
+  TagOutlined,
+  AppstoreOutlined,
+  PlusOutlined,
+  DeleteOutlined,
+  ExportOutlined,
+} from "@ant-design/icons";
 import { shopsApi } from "@/lib/api/shops.api";
 import { productsApi } from "@/lib/api/products.api";
 import { uploadsApi } from "@/lib/api/uploads.api";
@@ -29,7 +52,6 @@ const defaultVoucherForm = {
 
 const SellerDashboard = () => {
   const { categories, refreshProducts } = useShop();
-  const [activeTab, setActiveTab] = useState("overview"); // overview | products | orders | vouchers
   const [data, setData] = useState(null);
   const [vouchers, setVouchers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -49,7 +71,7 @@ const SellerDashboard = () => {
         couponsApi.listSellerMine().catch(() => []),
       ]);
       setData(res);
-      setVouchers(myVouchers);
+      setVouchers(myVouchers || []);
     } catch (error) {
       toast.error(error.message || "Failed to load seller portal");
     } finally {
@@ -144,7 +166,9 @@ const SellerDashboard = () => {
         ...voucherForm,
         discountValue: Number(voucherForm.discountValue),
         minOrderAmount: Number(voucherForm.minOrderAmount) || 0,
-        usageLimit: voucherForm.usageLimit ? Number(voucherForm.usageLimit) : null,
+        usageLimit: voucherForm.usageLimit
+          ? Number(voucherForm.usageLimit)
+          : null,
       });
       toast.success("Shop voucher created!");
       setVoucherForm(defaultVoucherForm);
@@ -156,368 +180,532 @@ const SellerDashboard = () => {
     }
   };
 
-  if (loading) return <div className="fx-page-shell">Loading Seller Center...</div>;
+  if (loading) {
+    return (
+      <div className="flex justify-center py-20">
+        <Spin size="large" tip="Loading Seller Center..." />
+      </div>
+    );
+  }
 
   if (!data?.shop) {
     return (
-      <div className="fx-page-shell">
-        <div className="fx-card" style={{ maxWidth: "560px", margin: "0 auto" }}>
-          <h1>Open Your Shop on Faxhion</h1>
-          <p style={{ color: "var(--fx-muted)" }}>
-            Become a Marketplace Seller and reach thousands of shoppers. Platform commission: 10%.
-          </p>
-          <form onSubmit={handleRegister} className="fx-form-stack">
-            <input
+      <div className="lazada-container py-10">
+        <Card className="max-w-lg mx-auto shadow-sm">
+          <div className="text-center mb-5">
+            <ShopOutlined className="text-4xl text-[#F57224] mb-2" />
+            <h1 className="m-0 text-xl font-bold">Open Your Shop on Faxhion</h1>
+            <p className="text-sm text-slate-500 mt-1">
+              Become a Marketplace Seller and reach thousands of shoppers.
+              Platform commission: 10%.
+            </p>
+          </div>
+          <form onSubmit={handleRegister} className="space-y-3">
+            <Input
+              size="large"
               placeholder="Shop Name (e.g. Urban Streetwear)"
               value={regForm.name}
               onChange={(e) => setRegForm({ ...regForm, name: e.target.value })}
               required
             />
-            <textarea
+            <Input.TextArea
+              rows={3}
               placeholder="Shop Description"
               value={regForm.description}
-              onChange={(e) => setRegForm({ ...regForm, description: e.target.value })}
-              rows={3}
+              onChange={(e) =>
+                setRegForm({ ...regForm, description: e.target.value })
+              }
             />
-            <button type="submit" className="fx-btn-primary">
+            <Button
+              type="primary"
+              htmlType="submit"
+              size="large"
+              block
+              className="bg-[#F57224] hover:bg-[#D85B12] border-0 font-bold"
+            >
               Submit Shop Application
-            </button>
+            </Button>
           </form>
-        </div>
+        </Card>
       </div>
     );
   }
 
-  const { shop, products, orders, payouts } = data;
+  const { shop, products = [], orders = [], payouts = [] } = data;
   const isActive = shop.status === "ACTIVE";
 
-  return (
-    <div className="fx-page-shell">
-      <div className="fx-seller-header">
-        <div>
-          <h1 style={{ margin: 0 }}>{shop.name} — Seller Center</h1>
-          <p style={{ color: "var(--fx-muted)", margin: "6px 0 0" }}>
-            Status: <strong>{shop.status}</strong> • Commission: {(shop.commissionRate * 100).toFixed(0)}%
-          </p>
+  const productColumns = [
+    {
+      title: "Product",
+      dataIndex: "name",
+      render: (name, r) => (
+        <div className="flex items-center gap-3">
+          <img
+            src={r.image}
+            alt={name}
+            className="w-10 h-10 rounded object-cover border border-slate-200"
+          />
+          <span className="font-medium">{name}</span>
         </div>
+      ),
+    },
+    {
+      title: "Category",
+      dataIndex: "category",
+      render: (c) => <Tag className="capitalize">{c}</Tag>,
+    },
+    {
+      title: "Price",
+      dataIndex: "new_price",
+      render: (v) => <strong className="text-[#F57224]">${v}</strong>,
+    },
+    { title: "Stock", dataIndex: "stock" },
+    { title: "Sold", dataIndex: "soldCount", render: (v) => v || 0 },
+    {
+      title: "Action",
+      render: (_, r) => (
+        <Button
+          size="small"
+          danger
+          icon={<DeleteOutlined />}
+          onClick={() => handleDeleteProduct(r.id)}
+        >
+          Remove
+        </Button>
+      ),
+    },
+  ];
+
+  const orderColumns = [
+    {
+      title: "Order Code",
+      render: (_, o) => (
+        <div>
+          <strong>{o.orderCode || o._id}</strong>
+          {o.trackingCode && (
+            <div className="text-xs text-slate-400">TRK: {o.trackingCode}</div>
+          )}
+        </div>
+      ),
+    },
+    { title: "Customer", render: (_, o) => o.user?.username || "—" },
+    {
+      title: "Items",
+      render: (_, o) =>
+        (o.products || []).map((i) => `${i.name} (x${i.quantity})`).join(", "),
+    },
+    {
+      title: "Total / Net",
+      render: (_, o) => (
+        <div>
+          <strong>${o.total}</strong>
+          <div className="text-xs text-emerald-600">
+            Net: ${o.sellerNetAmount ?? o.total}
+          </div>
+        </div>
+      ),
+    },
+    {
+      title: "Status",
+      dataIndex: "status",
+      render: (s) => <Tag color="blue" className="uppercase">{s}</Tag>,
+    },
+    {
+      title: "Action",
+      render: (_, o) => (
+        <div className="flex gap-1.5">
+          {o.status === "pending" && (
+            <Button
+              size="small"
+              type="primary"
+              onClick={() => handleUpdateOrderStatus(o._id, "confirmed")}
+            >
+              Confirm
+            </Button>
+          )}
+          {["confirmed", "processing"].includes(o.status) && (
+            <Button
+              size="small"
+              type="primary"
+              onClick={() => handleUpdateOrderStatus(o._id, "shipped")}
+            >
+              Mark Shipped
+            </Button>
+          )}
+          {o.status === "shipped" && (
+            <Button
+              size="small"
+              type="primary"
+              onClick={() => handleUpdateOrderStatus(o._id, "delivered")}
+            >
+              Mark Delivered
+            </Button>
+          )}
+        </div>
+      ),
+    },
+  ];
+
+  const voucherColumns = [
+    { title: "Code", dataIndex: "code", render: (c) => <Tag color="orange" className="font-bold">{c}</Tag> },
+    {
+      title: "Discount",
+      render: (_, v) =>
+        v.discountType === "PERCENT" ? `${v.discountValue}%` : `$${v.discountValue}`,
+    },
+    { title: "Min Order", dataIndex: "minOrderAmount", render: (v) => `$${v || 0}` },
+    { title: "Used", render: (_, v) => `${v.usedCount} / ${v.usageLimit ?? "∞"}` },
+    {
+      title: "Status",
+      dataIndex: "isActive",
+      render: (a) => <Tag color={a ? "green" : "default"}>{a ? "Active" : "Inactive"}</Tag>,
+    },
+  ];
+
+  const tabItems = [
+    {
+      key: "overview",
+      label: (
+        <span>
+          <DollarOutlined className="mr-1.5" />
+          Overview &amp; Wallet
+        </span>
+      ),
+      children: (
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card size="small">
+              <Statistic
+                title="Available Wallet Balance"
+                value={shop.balance}
+                precision={2}
+                prefix="$"
+                valueStyle={{ color: "#F57224", fontWeight: 700 }}
+              />
+            </Card>
+            <Card size="small">
+              <Statistic
+                title="Total Earned"
+                value={shop.totalEarned}
+                precision={2}
+                prefix="$"
+                valueStyle={{ color: "#10b981", fontWeight: 700 }}
+              />
+            </Card>
+            <Card size="small">
+              <Statistic title="Products Listed" value={products.length} />
+            </Card>
+            <Card size="small">
+              <Statistic title="Shop Orders" value={orders.length} />
+            </Card>
+          </div>
+
+          {isActive && (
+            <Card title="Request Wallet Payout" size="small">
+              <form
+                onSubmit={handleRequestPayout}
+                className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center"
+              >
+                <div className="md:col-span-3">
+                  <InputNumber
+                    className="w-full"
+                    min={1}
+                    step={0.01}
+                    placeholder="Amount ($)"
+                    value={payoutForm.amount || null}
+                    onChange={(v) => setPayoutForm({ ...payoutForm, amount: v })}
+                    required
+                  />
+                </div>
+                <div className="md:col-span-6">
+                  <Input
+                    placeholder="Bank Name & Account Number"
+                    value={payoutForm.bankInfo}
+                    onChange={(e) =>
+                      setPayoutForm({ ...payoutForm, bankInfo: e.target.value })
+                    }
+                    required
+                  />
+                </div>
+                <div className="md:col-span-3">
+                  <Button
+                    type="primary"
+                    htmlType="submit"
+                    block
+                    className="bg-[#F57224] hover:bg-[#D85B12] border-0"
+                  >
+                    Withdraw Funds
+                  </Button>
+                </div>
+              </form>
+
+              {payouts.length > 0 && (
+                <div className="mt-4 space-y-1.5 text-sm">
+                  {payouts.map((p) => (
+                    <div
+                      key={p.id}
+                      className="flex items-center justify-between p-2 rounded bg-slate-50 dark:bg-slate-800"
+                    >
+                      <span>
+                        <strong>${p.amount}</strong> → {p.bankInfo}
+                      </span>
+                      <Tag color={p.status === "PAID" ? "green" : "gold"}>
+                        {p.status}
+                      </Tag>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "products",
+      label: (
+        <span>
+          <AppstoreOutlined className="mr-1.5" />
+          My Products ({products.length})
+        </span>
+      ),
+      children: (
+        <div className="space-y-5">
+          {!isActive ? (
+            <Alert
+              type="warning"
+              showIcon
+              message="Your shop must be approved (ACTIVE) before publishing products."
+            />
+          ) : (
+            <Card title={`Publish New Product to ${shop.name}`} size="small">
+              <form
+                onSubmit={handleCreateProduct}
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
+              >
+                <Input
+                  placeholder="Product Name *"
+                  value={productForm.name}
+                  onChange={(e) =>
+                    setProductForm({ ...productForm, name: e.target.value })
+                  }
+                  required
+                />
+                <Select
+                  value={productForm.category}
+                  onChange={(val) =>
+                    setProductForm({ ...productForm, category: val })
+                  }
+                  options={
+                    categories.length > 0
+                      ? categories.map((c) => ({ value: c.slug, label: c.name }))
+                      : [
+                          { value: "women", label: "Women" },
+                          { value: "men", label: "Men" },
+                          { value: "kid", label: "Kids" },
+                        ]
+                  }
+                />
+                <InputNumber
+                  className="w-full"
+                  placeholder="Original Price ($) *"
+                  value={productForm.old_price || null}
+                  onChange={(v) =>
+                    setProductForm({ ...productForm, old_price: v ?? "" })
+                  }
+                  required
+                />
+                <InputNumber
+                  className="w-full"
+                  placeholder="Sale Price ($) *"
+                  value={productForm.new_price || null}
+                  onChange={(v) =>
+                    setProductForm({ ...productForm, new_price: v ?? "" })
+                  }
+                  required
+                />
+                <InputNumber
+                  className="w-full"
+                  placeholder="Stock"
+                  value={productForm.stock}
+                  onChange={(v) =>
+                    setProductForm({ ...productForm, stock: v ?? 50 })
+                  }
+                />
+                <Input
+                  placeholder="Short Description"
+                  value={productForm.description}
+                  onChange={(e) =>
+                    setProductForm({ ...productForm, description: e.target.value })
+                  }
+                />
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setProductImage(e.target.files?.[0] || null)}
+                  className="text-xs self-center"
+                  required
+                />
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  icon={<PlusOutlined />}
+                  loading={submitting}
+                  className="bg-[#F57224] hover:bg-[#D85B12] border-0"
+                >
+                  Publish Product
+                </Button>
+              </form>
+            </Card>
+          )}
+
+          <Table
+            rowKey="id"
+            columns={productColumns}
+            dataSource={products}
+            scroll={{ x: 640 }}
+            pagination={{ pageSize: 8 }}
+          />
+        </div>
+      ),
+    },
+    {
+      key: "orders",
+      label: (
+        <span>
+          <ShoppingOutlined className="mr-1.5" />
+          Shop Orders ({orders.length})
+        </span>
+      ),
+      children: (
+        <Table
+          rowKey={(r) => r._id || r.id}
+          columns={orderColumns}
+          dataSource={orders}
+          scroll={{ x: 760 }}
+          pagination={{ pageSize: 8 }}
+        />
+      ),
+    },
+    {
+      key: "vouchers",
+      label: (
+        <span>
+          <TagOutlined className="mr-1.5" />
+          Shop Vouchers ({vouchers.length})
+        </span>
+      ),
+      children: (
+        <div className="space-y-5">
+          {isActive && (
+            <Card title="Create Shop Voucher" size="small">
+              <form
+                onSubmit={handleCreateVoucher}
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3"
+              >
+                <Input
+                  placeholder="Code (e.g. SHOP15)"
+                  value={voucherForm.code}
+                  onChange={(e) =>
+                    setVoucherForm({
+                      ...voucherForm,
+                      code: e.target.value.toUpperCase(),
+                    })
+                  }
+                  required
+                />
+                <Select
+                  value={voucherForm.discountType}
+                  onChange={(v) =>
+                    setVoucherForm({ ...voucherForm, discountType: v })
+                  }
+                  options={[
+                    { value: DISCOUNT_TYPE.PERCENT, label: "Percent (%)" },
+                    { value: DISCOUNT_TYPE.FIXED, label: "Fixed ($)" },
+                  ]}
+                />
+                <InputNumber
+                  className="w-full"
+                  min={1}
+                  placeholder="Value"
+                  value={voucherForm.discountValue}
+                  onChange={(v) =>
+                    setVoucherForm({ ...voucherForm, discountValue: v ?? 10 })
+                  }
+                  required
+                />
+                <InputNumber
+                  className="w-full"
+                  min={0}
+                  placeholder="Min Order ($)"
+                  value={voucherForm.minOrderAmount}
+                  onChange={(v) =>
+                    setVoucherForm({ ...voucherForm, minOrderAmount: v ?? 0 })
+                  }
+                />
+                <Input
+                  placeholder="Description"
+                  value={voucherForm.description}
+                  onChange={(e) =>
+                    setVoucherForm({ ...voucherForm, description: e.target.value })
+                  }
+                />
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  loading={submitting}
+                  className="bg-[#F57224] hover:bg-[#D85B12] border-0"
+                >
+                  Create
+                </Button>
+              </form>
+            </Card>
+          )}
+
+          <Table
+            rowKey="id"
+            columns={voucherColumns}
+            dataSource={vouchers}
+            scroll={{ x: 560 }}
+            pagination={{ pageSize: 8 }}
+          />
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <div className="lazada-container py-6 space-y-5">
+      <div className="bg-gradient-to-r from-[#0F146D] to-[#1E28A0] rounded-md p-5 text-white flex flex-wrap items-center justify-between gap-4 shadow-sm">
+        <div>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="m-0 text-xl font-extrabold text-white">
+              {shop.name} — Seller Center
+            </h1>
+            <Tag color={isActive ? "green" : "gold"} className="font-bold">
+              {shop.status}
+            </Tag>
+          </div>
+          <div className="text-xs text-white/80 mt-1">
+            Platform Commission: {(shop.commissionRate * 100).toFixed(0)}%
+          </div>
+        </div>
+
         {isActive && (
-          <Link to={`/shop/${shop.slug}`} className="fx-btn-dark">
-            View Public Storefront →
+          <Link to={`/shop/${shop.slug}`}>
+            <Button
+              icon={<ExportOutlined />}
+              className="bg-white/10 text-white border-white/30 hover:bg-white/20"
+            >
+              View Public Storefront
+            </Button>
           </Link>
         )}
       </div>
 
-      <div className="fx-tabs">
-        {[
-          { id: "overview", label: "Overview & Wallet" },
-          { id: "products", label: `My Products (${products.length})` },
-          { id: "orders", label: `Shop Orders (${orders.length})` },
-          { id: "vouchers", label: `Shop Vouchers (${vouchers.length})` },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            className={`fx-tab-btn ${activeTab === tab.id ? "active" : ""}`}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div className="bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800 shadow-sm p-4 md:p-5">
+        <Tabs defaultActiveKey="overview" items={tabItems} />
       </div>
-
-      {activeTab === "overview" && (
-        <>
-          <div className="fx-kpi-grid">
-            <div className="fx-kpi-card indigo">
-              <span>Available Wallet Balance</span>
-              <strong>${shop.balance.toFixed(2)}</strong>
-            </div>
-            <div className="fx-kpi-card emerald">
-              <span>Total Earned</span>
-              <strong>${shop.totalEarned.toFixed(2)}</strong>
-            </div>
-            <div className="fx-kpi-card amber">
-              <span>Products Listed</span>
-              <strong>{products.length}</strong>
-            </div>
-            <div className="fx-kpi-card slate">
-              <span>Shop Orders</span>
-              <strong>{orders.length}</strong>
-            </div>
-          </div>
-
-          {isActive && (
-            <div className="fx-card" style={{ marginTop: "24px" }}>
-              <h3>Request Wallet Payout</h3>
-              <form onSubmit={handleRequestPayout} className="fx-inline-grid">
-                <input
-                  type="number"
-                  min="1"
-                  step="0.01"
-                  placeholder="Amount ($)"
-                  value={payoutForm.amount}
-                  onChange={(e) => setPayoutForm({ ...payoutForm, amount: e.target.value })}
-                  required
-                />
-                <input
-                  type="text"
-                  placeholder="Bank Name & Account Number"
-                  value={payoutForm.bankInfo}
-                  onChange={(e) => setPayoutForm({ ...payoutForm, bankInfo: e.target.value })}
-                  required
-                />
-                <button type="submit" className="fx-btn-primary">
-                  Withdraw
-                </button>
-              </form>
-
-              {payouts.length > 0 && (
-                <ul style={{ marginTop: "14px", paddingLeft: "18px", fontSize: "14px" }}>
-                  {payouts.map((p) => (
-                    <li key={p.id}>
-                      <strong>${p.amount}</strong> → {p.bankInfo} — <strong>{p.status}</strong>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-        </>
-      )}
-
-      {activeTab === "products" && (
-        <div className="fx-card">
-          <h3>Publish New Product to {shop.name}</h3>
-          {!isActive ? (
-            <p style={{ color: "#b45309" }}>Your shop must be approved (ACTIVE) before publishing products.</p>
-          ) : (
-            <form onSubmit={handleCreateProduct} className="fx-inline-grid" style={{ marginBottom: "24px" }}>
-              <input
-                placeholder="Product Name"
-                value={productForm.name}
-                onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
-                required
-              />
-              <select
-                value={productForm.category}
-                onChange={(e) => setProductForm({ ...productForm, category: e.target.value })}
-              >
-                {categories.length > 0 ? (
-                  categories.map((c) => (
-                    <option key={c.slug} value={c.slug}>{c.name}</option>
-                  ))
-                ) : (
-                  <>
-                    <option value="women">Women</option>
-                    <option value="men">Men</option>
-                    <option value="kid">Kids</option>
-                  </>
-                )}
-              </select>
-              <input
-                type="number"
-                placeholder="Original Price ($)"
-                value={productForm.old_price}
-                onChange={(e) => setProductForm({ ...productForm, old_price: e.target.value })}
-                required
-              />
-              <input
-                type="number"
-                placeholder="Sale Price ($)"
-                value={productForm.new_price}
-                onChange={(e) => setProductForm({ ...productForm, new_price: e.target.value })}
-                required
-              />
-              <input
-                type="number"
-                placeholder="Stock"
-                value={productForm.stock}
-                onChange={(e) => setProductForm({ ...productForm, stock: e.target.value })}
-                required
-              />
-              <input
-                placeholder="Description"
-                value={productForm.description}
-                onChange={(e) => setProductForm({ ...productForm, description: e.target.value })}
-              />
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => setProductImage(e.target.files[0] || null)}
-                required
-              />
-              <button type="submit" className="fx-btn-primary" disabled={submitting}>
-                {submitting ? "Publishing..." : "Publish Product"}
-              </button>
-            </form>
-          )}
-
-          <div className="fx-table-scroll">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Product</th>
-                  <th>Category</th>
-                  <th>Price</th>
-                  <th>Stock</th>
-                  <th>Sold</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {products.map((p) => (
-                  <tr key={p.id}>
-                    <td style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                      <img src={p.image} alt={p.name} style={{ width: "40px", height: "40px", objectFit: "cover", borderRadius: "6px" }} />
-                      {p.name}
-                    </td>
-                    <td>{p.category}</td>
-                    <td>${p.new_price}</td>
-                    <td>{p.stock}</td>
-                    <td>{p.soldCount || 0}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="admin-action-btn danger"
-                        onClick={() => handleDeleteProduct(p.id)}
-                      >
-                        Remove
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {activeTab === "orders" && (
-        <div className="fx-card">
-          <h3>Shop Orders &amp; Fulfillment</h3>
-          <div className="fx-table-scroll">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Order Code</th>
-                  <th>Customer</th>
-                  <th>Items</th>
-                  <th>Total / Net</th>
-                  <th>Status</th>
-                  <th>Quick Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {orders.map((o) => (
-                  <tr key={o._id}>
-                    <td>
-                      <strong>{o.orderCode || o._id}</strong>
-                      {o.trackingCode && <div style={{ fontSize: "11px", color: "#6b7280" }}>TRK: {o.trackingCode}</div>}
-                    </td>
-                    <td>{o.user?.username}</td>
-                    <td>{o.products.map((i) => `${i.name} (x${i.quantity})`).join(", ")}</td>
-                    <td>
-                      ${o.total}
-                      <div style={{ fontSize: "11px", color: "#047857" }}>
-                        Net: ${o.sellerNetAmount ?? o.total}
-                      </div>
-                    </td>
-                    <td><span className="admin-badge active">{o.status}</span></td>
-                    <td>
-                      {o.status === "pending" && (
-                        <button type="button" className="admin-action-btn" onClick={() => handleUpdateOrderStatus(o._id, "confirmed")}>
-                          Confirm
-                        </button>
-                      )}
-                      {["confirmed", "processing"].includes(o.status) && (
-                        <button type="button" className="admin-action-btn" onClick={() => handleUpdateOrderStatus(o._id, "shipped")}>
-                          Mark Shipped
-                        </button>
-                      )}
-                      {o.status === "shipped" && (
-                        <button type="button" className="admin-action-btn" onClick={() => handleUpdateOrderStatus(o._id, "delivered")}>
-                          Mark Delivered
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {activeTab === "vouchers" && (
-        <div className="fx-card">
-          <h3>Shop Vouchers</h3>
-          {isActive && (
-            <form onSubmit={handleCreateVoucher} className="fx-inline-grid" style={{ marginBottom: "24px" }}>
-              <input
-                placeholder="Voucher Code (e.g. SHOP15)"
-                value={voucherForm.code}
-                onChange={(e) => setVoucherForm({ ...voucherForm, code: e.target.value.toUpperCase() })}
-                required
-              />
-              <select
-                value={voucherForm.discountType}
-                onChange={(e) => setVoucherForm({ ...voucherForm, discountType: e.target.value })}
-              >
-                <option value={DISCOUNT_TYPE.PERCENT}>Percent (%)</option>
-                <option value={DISCOUNT_TYPE.FIXED}>Fixed ($)</option>
-              </select>
-              <input
-                type="number"
-                min="1"
-                placeholder="Value"
-                value={voucherForm.discountValue}
-                onChange={(e) => setVoucherForm({ ...voucherForm, discountValue: e.target.value })}
-                required
-              />
-              <input
-                type="number"
-                min="0"
-                placeholder="Min Order ($)"
-                value={voucherForm.minOrderAmount}
-                onChange={(e) => setVoucherForm({ ...voucherForm, minOrderAmount: e.target.value })}
-              />
-              <input
-                placeholder="Description"
-                value={voucherForm.description}
-                onChange={(e) => setVoucherForm({ ...voucherForm, description: e.target.value })}
-              />
-              <button type="submit" className="fx-btn-primary" disabled={submitting}>
-                Create Shop Voucher
-              </button>
-            </form>
-          )}
-
-          <div className="fx-table-scroll">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Code</th>
-                  <th>Discount</th>
-                  <th>Min Order</th>
-                  <th>Used</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {vouchers.map((v) => (
-                  <tr key={v.id}>
-                    <td><strong>{v.code}</strong></td>
-                    <td>{v.discountType === "PERCENT" ? `${v.discountValue}%` : `$${v.discountValue}`}</td>
-                    <td>${v.minOrderAmount || 0}</td>
-                    <td>{v.usedCount} / {v.usageLimit ?? "∞"}</td>
-                    <td><span className={`admin-badge ${v.isActive ? "active" : "inactive"}`}>{v.isActive ? "Active" : "Inactive"}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

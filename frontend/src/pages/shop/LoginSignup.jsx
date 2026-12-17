@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import "./CSS/LoginSignup.css";
+import { Input, Button, Checkbox, Tabs, Divider } from "antd";
+import {
+  UserOutlined,
+  MailOutlined,
+  LockOutlined,
+  SafetyOutlined,
+} from "@ant-design/icons";
 import { useAuth } from "@/hooks/useAuth";
 import { authApi } from "@/lib/api/auth.api";
 import { ROLES } from "@/constants/enums";
@@ -17,14 +23,15 @@ const LoginSignup = () => {
     confirmPassword: "",
     otpCode: "",
   });
-  const [agreed, setAgreed] = useState(false);
+  const [agreed, setAgreed] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   const changeHandler = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const validateEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).toLowerCase());
+  const validateEmail = (email) =>
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).toLowerCase());
 
   const handleLogin = async () => {
     if (!formData.email || !formData.password) {
@@ -40,7 +47,7 @@ const LoginSignup = () => {
       });
       toast.success("Login successful");
       if (res.user?.role === ROLES.ADMIN) {
-        navigate("/admin/list_product", { replace: true });
+        navigate("/admin/dashboard", { replace: true });
       } else {
         navigate("/", { replace: true });
       }
@@ -52,6 +59,10 @@ const LoginSignup = () => {
   };
 
   const handleSignup = async () => {
+    if (!agreed) {
+      toast.error("Please agree to the terms of use & privacy policy");
+      return;
+    }
     if (!formData.username.trim()) {
       toast.error("Please enter your username");
       return;
@@ -131,7 +142,8 @@ const LoginSignup = () => {
     }
   };
 
-  const handleContinue = () => {
+  const handleContinue = (e) => {
+    e.preventDefault();
     if (state === "Login") handleLogin();
     else if (state === "Signup") handleSignup();
     else if (state === "Forgot") handleForgotPassword();
@@ -139,108 +151,147 @@ const LoginSignup = () => {
   };
 
   return (
-    <div className="loginsignup">
-      <div className="loginsignup-container">
-        <h1>
-          {state === "Forgot"
-            ? "Forgot Password"
-            : state === "Reset"
-              ? "Reset Password"
-              : state}
-        </h1>
-        <div className="loginsignup-fields">
-          {state === "Signup" && (
-            <input
-              value={formData.username}
-              onChange={changeHandler}
-              type="text"
-              name="username"
-              placeholder="Your Name"
-            />
-          )}
-          <input
-            value={formData.email}
-            onChange={changeHandler}
-            type="email"
-            name="email"
-            placeholder="Email Address"
-          />
-          {state === "Reset" && (
-            <input
-              value={formData.otpCode}
-              onChange={changeHandler}
-              type="text"
-              name="otpCode"
-              maxLength={6}
-              placeholder="6-Digit OTP Code"
-            />
-          )}
-          {state !== "Forgot" && (
-            <input
-              value={formData.password}
-              onChange={changeHandler}
-              type="password"
-              name="password"
-              placeholder={state === "Reset" ? "New Password" : "Password"}
-            />
-          )}
-          {state === "Signup" && (
-            <input
-              value={formData.confirmPassword}
-              onChange={changeHandler}
-              type="password"
-              name="confirmPassword"
-              placeholder="Confirm Password"
-            />
-          )}
-        </div>
-        <button
-          className={agreed || state !== "Signup" ? "enabled" : "disabled"}
-          disabled={submitting}
-          onClick={handleContinue}
-        >
-          {submitting
-            ? "Processing..."
-            : state === "Forgot"
-              ? "Send OTP"
+    <div className="lazada-container py-10 md:py-14">
+      <div className="max-w-md mx-auto bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div className="bg-gradient-to-r from-[#0F146D] to-[#1E28A0] px-6 py-5 text-white">
+          <h1 className="m-0 text-xl font-extrabold text-white">
+            Welcome to FAXHION
+          </h1>
+          <p className="m-0 mt-1 text-xs text-white/80">
+            {state === "Forgot"
+              ? "Reset your password via 6-digit OTP"
               : state === "Reset"
-                ? "Reset Password"
-                : "Continue"}
-        </button>
+              ? "Enter OTP code and choose a new password"
+              : "Sign in or create an account to start shopping"}
+          </p>
+        </div>
 
-        {state === "Login" && (
-          <>
-            <div className="loginsignup-login">
-              Forgot password?{" "}
-              <span onClick={() => setState("Forgot")}>Reset via OTP</span>
-            </div>
-            <div className="loginsignup-login">
-              Create an account?{" "}
-              <span onClick={() => setState("Signup")}>Click here</span>
-            </div>
-          </>
-        )}
-
-        {state !== "Login" && (
-          <div className="loginsignup-login">
-            Back to{" "}
-            <span onClick={() => setState("Login")}>Login</span>
-          </div>
-        )}
-
-        {state === "Signup" && (
-          <div className="loginsignup-agree">
-            <input
-              type="checkbox"
-              id="policy"
-              checked={agreed}
-              onChange={() => setAgreed(!agreed)}
+        <div className="p-6">
+          {(state === "Login" || state === "Signup") && (
+            <Tabs
+              centered
+              activeKey={state}
+              onChange={(key) => setState(key)}
+              items={[
+                { key: "Login", label: "Login" },
+                { key: "Signup", label: "Sign Up" },
+              ]}
             />
-            <label htmlFor="policy">
-              By continuing, I agree to the terms of use &amp; privacy policy.
-            </label>
+          )}
+
+          <form onSubmit={handleContinue} className="space-y-4 mt-2">
+            {state === "Signup" && (
+              <Input
+                size="large"
+                prefix={<UserOutlined className="text-slate-400" />}
+                name="username"
+                placeholder="Your Full Name"
+                value={formData.username}
+                onChange={changeHandler}
+              />
+            )}
+
+            <Input
+              size="large"
+              prefix={<MailOutlined className="text-slate-400" />}
+              type="email"
+              name="email"
+              placeholder="Email Address"
+              value={formData.email}
+              onChange={changeHandler}
+            />
+
+            {state === "Reset" && (
+              <Input
+                size="large"
+                prefix={<SafetyOutlined className="text-slate-400" />}
+                name="otpCode"
+                maxLength={6}
+                placeholder="6-Digit OTP Code"
+                value={formData.otpCode}
+                onChange={changeHandler}
+              />
+            )}
+
+            {state !== "Forgot" && (
+              <Input.Password
+                size="large"
+                prefix={<LockOutlined className="text-slate-400" />}
+                name="password"
+                placeholder={state === "Reset" ? "New Password" : "Password"}
+                value={formData.password}
+                onChange={changeHandler}
+              />
+            )}
+
+            {state === "Signup" && (
+              <Input.Password
+                size="large"
+                prefix={<LockOutlined className="text-slate-400" />}
+                name="confirmPassword"
+                placeholder="Confirm Password"
+                value={formData.confirmPassword}
+                onChange={changeHandler}
+              />
+            )}
+
+            {state === "Signup" && (
+              <Checkbox
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+              >
+                <span className="text-xs text-slate-500">
+                  I agree to the Faxhion Terms of Use &amp; Privacy Policy.
+                </span>
+              </Checkbox>
+            )}
+
+            <Button
+              type="primary"
+              htmlType="submit"
+              size="large"
+              block
+              loading={submitting}
+              className="h-11 font-bold bg-[#F57224] hover:bg-[#D85B12] border-0"
+            >
+              {state === "Forgot"
+                ? "Send OTP"
+                : state === "Reset"
+                ? "Reset Password"
+                : state === "Signup"
+                ? "Create Account"
+                : "LOGIN"}
+            </Button>
+          </form>
+
+          <Divider className="my-4" />
+
+          <div className="text-center text-xs text-slate-500 space-y-2">
+            {state === "Login" ? (
+              <div>
+                Forgot your password?{" "}
+                <button
+                  type="button"
+                  onClick={() => setState("Forgot")}
+                  className="text-[#F57224] font-semibold bg-transparent border-0 cursor-pointer p-0"
+                >
+                  Reset via OTP
+                </button>
+              </div>
+            ) : (
+              <div>
+                Remembered your password?{" "}
+                <button
+                  type="button"
+                  onClick={() => setState("Login")}
+                  className="text-[#F57224] font-semibold bg-transparent border-0 cursor-pointer p-0"
+                >
+                  Back to Login
+                </button>
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

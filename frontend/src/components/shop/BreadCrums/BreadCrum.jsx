@@ -1,12 +1,41 @@
-import React from "react";
-import "./BreadCrum.css";
-import arrow_icon from "@/assets/shop/breadcrum_arrow.png";
-const BreadCrum = (props) => {
-  const { product } = props;
+import { Link } from "react-router-dom";
+import { Breadcrumb } from "antd";
+import { HomeOutlined } from "@ant-design/icons";
+
+const BreadCrum = ({ product }) => {
+  const categorySlug = (product?.category || "women").toLowerCase();
+
   return (
-    <div className="breadcrum">
-      HOME <img src={arrow_icon} alt="" /> SHOP <img src={arrow_icon} alt="" />{" "}
-      {product.category} <img src={arrow_icon} alt="" /> {product.name}
+    <div className="lazada-container py-3">
+      <Breadcrumb
+        items={[
+          {
+            title: (
+              <Link to="/" className="text-slate-500 hover:text-[#F57224]">
+                <HomeOutlined className="mr-1" />
+                Home
+              </Link>
+            ),
+          },
+          {
+            title: (
+              <Link
+                to={`/${categorySlug}`}
+                className="capitalize text-slate-500 hover:text-[#F57224]"
+              >
+                {product.category}
+              </Link>
+            ),
+          },
+          {
+            title: (
+              <span className="text-slate-800 dark:text-slate-200 font-medium line-clamp-1">
+                {product.name}
+              </span>
+            ),
+          },
+        ]}
+      />
     </div>
   );
 };

@@ -1,35 +1,62 @@
 import { useState, useEffect } from "react";
-import "./Popular.css";
+import { Link } from "react-router-dom";
+import { FireOutlined, RightOutlined } from "@ant-design/icons";
 import Item from "@/components/shop/Item/Item";
+import SkeletonGrid from "@/components/common/SkeletonGrid";
 import { productsApi } from "@/lib/api/products.api";
 
 const Popular = () => {
   const [popularProduct, setPopularProduct] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     productsApi
       .getPopularInWomen()
       .then((data) => setPopularProduct(data || []))
-      .catch((error) => console.error("Error fetching popular products:", error));
+      .catch((error) => console.error("Error fetching popular products:", error))
+      .finally(() => setLoading(false));
   }, []);
 
   return (
-    <div className="popular">
-      <h1>POPULAR IN WOMEN</h1>
-      <hr />
-      <div className="popular-item">
-        {popularProduct.map((item) => (
-          <Item
-            key={item.id}
-            id={item.id}
-            name={item.name}
-            image={item.image}
-            new_price={item.new_price}
-            old_price={item.old_price}
-          />
-        ))}
+    <section className="lazada-container mt-5">
+      <div className="bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-2">
+            <FireOutlined className="text-[#F57224] text-lg" />
+            <h2 className="m-0 text-base md:text-lg font-bold text-slate-800 dark:text-slate-100 uppercase tracking-tight">
+              Popular in Women
+            </h2>
+          </div>
+          <Link
+            to="/women"
+            className="text-xs md:text-sm font-semibold text-[#F57224] hover:text-[#D85B12] flex items-center gap-1 no-underline"
+          >
+            SHOP MORE <RightOutlined className="text-[11px]" />
+          </Link>
+        </div>
+
+        <div className="p-4">
+          {loading ? (
+            <SkeletonGrid count={4} />
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-4">
+              {popularProduct.map((item) => (
+                <Item
+                  key={item.id}
+                  id={item.id}
+                  name={item.name}
+                  image={item.image}
+                  new_price={item.new_price}
+                  old_price={item.old_price}
+                  avgRating={item.avgRating}
+                  soldCount={item.soldCount}
+                />
+              ))}
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </section>
   );
 };
 

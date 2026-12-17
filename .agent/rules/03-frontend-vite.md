@@ -1,7 +1,8 @@
-# Frontend Rules (React JS + Vite 5 + Redux Toolkit + TanStack Query)
+# Frontend Rules (React JS + Vite 5 + Ant Design 5 + Tailwind CSS + Redux Toolkit + TanStack Query)
 
 ## 1. Unified Storefront, Seller Center & Admin Portal Structure
-- `src/layouts/`: `ShopLayout` (Navbar + Footer) and `AdminLayout` (AdminNavbar + AdminSidebar).
+- **UI System:** **Ant Design 5 (`antd` + `@ant-design/icons`)** + **Tailwind CSS v3** (`tailwind.config.js` with `corePlugins: { preflight: false }` and `darkMode: ["class", '[data-theme="dark"]']`) styled in Lazada's palette (`#0F146D` Navy, `#F57224` Orange, `#2ABBE8` Cyan, `#E91E63` LazMall Pink, `#EFF0F5` Light Canvas).
+- `src/layouts/`: `ShopLayout` (Lazada Navbar + Footer) and `AdminLayout` (Ant Design `Layout` with collapsible `#0F146D` `Sider`, mobile `Drawer`, and `AdminNavbar`).
 - `src/routes/`: `AppRouter` (all pages lazy-loaded via `React.lazy` + `<Suspense>`) and `ProtectedRoute` (auth + `ROLES.ADMIN` guard -> renders `ForbiddenPage` on role mismatch, `NotFoundPage` on `*`).
 - `src/lib/api/`: Centralized Axios `apiClient` (Bearer token + auto `/auth/refresh` retry) and 16 domain API modules:
   `auth.api.js`, `users.api.js`, `products.api.js`, `categories.api.js`, `coupons.api.js`, `cart.api.js`, `orders.api.js`, `reviews.api.js`, `uploads.api.js`, `shops.api.js`, `flash-sales.api.js`, `chat.api.js`, `notifications.api.js`, `analytics.api.js`, `settings.api.js`, `audit-logs.api.js`.

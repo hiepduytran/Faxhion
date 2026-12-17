@@ -1,66 +1,84 @@
-import React from "react";
-import "./SearchResults.css";
 import { useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, Link } from "react-router-dom";
+import { Select, Empty, Button, Tag } from "antd";
 import Item from "../Item/Item";
+
 const SearchResults = () => {
   const location = useLocation();
-  const all_product = location.state.products;
-  const searchKeyWord = location.state.searchKeyWord;
+  const allProducts = location.state?.products || [];
+  const searchKeyWord = location.state?.searchKeyWord || "";
   const [sortBy, setSortBy] = useState("1");
-  const handleSortChange = (e) => {
-    setSortBy(e.target.value);
-  };
+
   const sortProducts = () => {
     switch (sortBy) {
       case "2":
-        return all_product.slice().sort((a, b) => a.new_price - b.new_price);
+        return allProducts.slice().sort((a, b) => a.new_price - b.new_price);
       case "3":
-        return all_product.slice().sort((a, b) => b.new_price - a.new_price);
+        return allProducts.slice().sort((a, b) => b.new_price - a.new_price);
       case "4":
-        return all_product.slice().sort((a, b) => b.date - a.date);
+        return allProducts
+          .slice()
+          .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
       default:
-        return all_product;
+        return allProducts;
     }
   };
 
+  const sorted = sortProducts();
+
   return (
-    <div className="search-results">
-      <div className="searchresults-header">
-        <h1>Search Results</h1>
-        <p>
-          <span>Search keywords:</span> "{searchKeyWord}"
-        </p>
-      </div>
-      <div className="searchresults-indexSort">
-        <p>
-          <span>Showing 1-12</span> out of 36 products
-        </p>
-        <div className="searchresults-sort">
-          <select value={sortBy} onChange={handleSortChange}>
-            <option value="1">Sort by</option>
-            <option value="2">Price: Low to High</option>
-            <option value="3">Price: High to Low</option>
-            <option value="4">Newest</option>
-          </select>
+    <div className="lazada-container py-6 space-y-5">
+      <div className="bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800 shadow-sm px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="m-0 text-lg font-bold text-slate-900 dark:text-slate-100">
+            Search Results for{" "}
+            <span className="text-[#F57224]">"{searchKeyWord}"</span>
+          </h1>
+          <div className="text-xs text-slate-500 mt-0.5">
+            Found <Tag color="orange" className="mx-1">{sorted.length}</Tag> matching products
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-slate-500">Sort By:</span>
+          <Select
+            value={sortBy}
+            onChange={setSortBy}
+            style={{ width: 185 }}
+            options={[
+              { value: "1", label: "Best Match" },
+              { value: "2", label: "Price: Low to High" },
+              { value: "3", label: "Price: High to Low" },
+              { value: "4", label: "Newest" },
+            ]}
+          />
         </div>
       </div>
-      <div className="searchresults-products">
-        {sortProducts().map((item, index) => {
-          return (
+
+      {sorted.length === 0 ? (
+        <div className="bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800 py-16">
+          <Empty description={`No results found for "${searchKeyWord}"`}>
+            <Link to="/">
+              <Button type="primary">Back to Home</Button>
+            </Link>
+          </Empty>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-4">
+          {sorted.map((item) => (
             <Item
-              key={index}
+              key={item.id}
               id={item.id}
               name={item.name}
               image={item.image}
               new_price={item.new_price}
               old_price={item.old_price}
+              avgRating={item.avgRating}
+              soldCount={item.soldCount}
             />
-          );
-        })}
-      </div>
-      {/* <div className="searchresults-loadmore">Explore More</div> */}
-      <div style={{ padding: "60px 0px" }}></div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };
