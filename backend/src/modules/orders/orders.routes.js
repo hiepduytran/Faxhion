@@ -3,6 +3,7 @@ const ordersController = require("./orders.controller");
 const { authenticate } = require("../../common/middlewares/auth.middleware");
 const { authorizeRoles } = require("../../common/middlewares/roles.middleware");
 const { validate } = require("../../common/middlewares/validate.middleware");
+const { idempotency } = require("../../common/middlewares/idempotency.middleware");
 const { ROLES } = require("../../common/constants/enums");
 const {
   createOrderSchema,
@@ -10,6 +11,8 @@ const {
   cancelOrderSchema,
   requestReturnSchema,
   resolveReturnSchema,
+  openDisputeSchema,
+  resolveDisputeSchema,
   paymentWebhookSchema,
 } = require("./orders.validation");
 
@@ -24,12 +27,18 @@ router.post(
 
 router.use(authenticate);
 
-router.post("/", validate(createOrderSchema), ordersController.createOrder);
+router.post(
+  "/",
+  idempotency("orders"),
+  validate(createOrderSchema),
+  ordersController.createOrder
+);
 router.get("/my", ordersController.listMyOrders);
 router.get("/admin/all", authorizeRoles(ROLES.ADMIN), ordersController.listAllOrders);
 router.get("/:id", ordersController.getOrderById);
 router.post("/:id/cancel", validate(cancelOrderSchema), ordersController.cancelMyOrder);
 router.post("/:id/return", validate(requestReturnSchema), ordersController.requestReturn);
+router.post("/:id/dispute", validate(openDisputeSchema), ordersController.openDispute);
 
 router.patch(
   "/seller/:id/status",
@@ -49,6 +58,12 @@ router.patch(
   authorizeRoles(ROLES.ADMIN),
   validate(resolveReturnSchema),
   ordersController.resolveReturn
+);
+router.patch(
+  "/:id/dispute",
+  authorizeRoles(ROLES.ADMIN),
+  validate(resolveDisputeSchema),
+  ordersController.resolveDispute
 );
 router.delete(
   "/:id",

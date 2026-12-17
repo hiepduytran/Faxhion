@@ -23,6 +23,8 @@ function AppBootstrap({ children }) {
   const authLoading = useSelector(selectAuthLoading);
 
   useEffect(() => {
+    const savedTheme = window.localStorage.getItem("faxhion_theme") || "light";
+    document.documentElement.setAttribute("data-theme", savedTheme);
     dispatch(fetchCurrentUser());
   }, [dispatch]);
 

@@ -92,6 +92,24 @@ const resolveReturn = asyncHandler(async (req, res) => {
   });
 });
 
+const openDispute = asyncHandler(async (req, res) => {
+  const order = await ordersService.openDispute(
+    req.user.id,
+    req.params.id,
+    req.body.reason
+  );
+  res.json({ success: true, message: "Dispute escalated to platform", order });
+});
+
+const resolveDispute = asyncHandler(async (req, res) => {
+  const order = await ordersService.resolveDispute(
+    req.params.id,
+    req.body,
+    req.user
+  );
+  res.json({ success: true, message: "Dispute resolved", order });
+});
+
 const paymentWebhook = asyncHandler(async (req, res) => {
   const signature = req.header("x-payment-signature");
   const order = await ordersService.handlePaymentWebhook(req.body, signature);
@@ -116,6 +134,8 @@ module.exports = {
   cancelMyOrder,
   requestReturn,
   resolveReturn,
+  openDispute,
+  resolveDispute,
   paymentWebhook,
   deleteOrder,
 };

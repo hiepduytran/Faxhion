@@ -15,6 +15,11 @@ export const cartApi = {
     return data.cartData || {};
   },
 
+  async merge(items) {
+    const { data } = await apiClient.post("/cart/merge", { items });
+    return data.cartData || {};
+  },
+
   async removeItem(itemKey) {
     const { data } = await apiClient.delete(
       `/cart/items/${encodeURIComponent(String(itemKey))}`

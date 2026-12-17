@@ -10,5 +10,6 @@ router.use(authenticate, authorizeRoles(ROLES.ADMIN));
 
 router.get("/admin/overview", analyticsController.getOverview);
 router.get("/admin/export-orders.csv", analyticsController.exportCsv);
+router.get("/admin/export-report.xlsx", analyticsController.exportExcel);
 
 module.exports = router;

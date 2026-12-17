@@ -8,6 +8,7 @@ import nav_dropdown from "@/assets/shop/nav_dropdown.png";
 import { useShop } from "@/hooks/useShop";
 import { useAuth } from "@/hooks/useAuth";
 import { useNotifications } from "@/hooks/useNotifications";
+import { useI18n } from "@/hooks/useI18n";
 import { productsApi } from "@/lib/api/products.api";
 
 const Navbar = () => {
@@ -15,6 +16,7 @@ const Navbar = () => {
   const { user, getTotalCartItems, wishlistIds } = useShop();
   const { isAuthenticated, isAdmin, logout } = useAuth();
   const { notifications, unreadCount, markAllRead } = useNotifications();
+  const { lang, currency, theme, t, toggleLang, toggleCurrency, toggleTheme } = useI18n();
   const location = useLocation();
   const menuRef = useRef(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -160,9 +162,20 @@ const Navbar = () => {
         </li>
       </ul>
       <div className="nav-login-cart">
+        <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
+          <button type="button" className="fx-mini-btn" onClick={toggleLang} title="Switch Language">
+            {lang.toUpperCase()}
+          </button>
+          <button type="button" className="fx-mini-btn" onClick={toggleCurrency} title="Switch Currency">
+            {currency}
+          </button>
+          <button type="button" className="fx-mini-btn" onClick={toggleTheme} title="Toggle Dark Mode">
+            {theme === "dark" ? "☀️" : "🌙"}
+          </button>
+        </div>
         {!isAuthenticated && (
           <Link style={{ textDecoration: "none" }} to="/login">
-            <button>Login</button>
+            <button>{t("login")}</button>
           </Link>
         )}
         <Link style={{ textDecoration: "none" }} to="/cart">

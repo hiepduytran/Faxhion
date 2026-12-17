@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { pawdRegExp, phoneRegExp } from "@/lib/utils/validation";
 import { uploadsApi } from "@/lib/api/uploads.api";
 import { usersApi } from "@/lib/api/users.api";
+import ConfirmModal from "@/components/common/ConfirmModal";
 
 const schema = z
   .object({
@@ -39,10 +40,11 @@ const schema = z
 
 const UpdateInformation = () => {
   const { user } = useShop();
-  const { refreshUser } = useAuth();
+  const { refreshUser, logout } = useAuth();
   const [enableEdit, setEnableEdit] = useState(true);
   const [enableChangePassword, setEnableChangePassword] = useState(false);
   const [image, setImage] = useState(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [addresses, setAddresses] = useState([]);
   const [newAddress, setNewAddress] = useState({
     label: "Home",
@@ -345,6 +347,46 @@ const UpdateInformation = () => {
           <button type="submit">Save Address</button>
         </form>
       </div>
+
+      <div style={{ marginTop: "36px", borderTop: "1px solid #fecaca", paddingTop: "20px" }}>
+        <h3 style={{ color: "#dc2626" }}>Privacy &amp; Account Deletion</h3>
+        <p style={{ fontSize: "13px", color: "var(--fx-muted)" }}>
+          Request permanent anonymization and deactivation of your personal data.
+        </p>
+        <button
+          type="button"
+          onClick={() => setShowDeleteModal(true)}
+          style={{
+            padding: "8px 16px",
+            background: "#dc2626",
+            color: "#fff",
+            border: "none",
+            borderRadius: "6px",
+            cursor: "pointer",
+          }}
+        >
+          Delete / Anonymize My Account
+        </button>
+      </div>
+
+      <ConfirmModal
+        open={showDeleteModal}
+        title="Delete & Anonymize Account"
+        message="This will permanently anonymize your personal data and deactivate your account. Continue?"
+        confirmLabel="Yes, Delete Account"
+        danger
+        onConfirm={async () => {
+          try {
+            await usersApi.deleteMyAccount();
+            await logout();
+            toast.success("Account anonymized and signed out");
+            window.location.href = "/";
+          } catch (error) {
+            toast.error(error.message || "Failed to delete account");
+          }
+        }}
+        onCancel={() => setShowDeleteModal(false)}
+      />
     </div>
   );
 };

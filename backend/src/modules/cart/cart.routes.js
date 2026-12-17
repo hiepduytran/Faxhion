@@ -19,6 +19,7 @@ router.use(authenticate);
  */
 router.get("/", cartController.getCart);
 router.post("/items", validate(cartItemSchema), cartController.addItem);
+router.post("/merge", cartController.mergeCart);
 router.delete("/items/:itemId", cartController.removeItem);
 router.delete("/", cartController.clearCart);
 

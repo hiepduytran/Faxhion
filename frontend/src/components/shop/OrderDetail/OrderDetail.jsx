@@ -16,6 +16,8 @@ const OrderDetail = () => {
   const [returnReason, setReturnReason] = useState("");
   const [evidenceFile, setEvidenceFile] = useState(null);
   const [showReturnForm, setShowReturnForm] = useState(false);
+  const [disputeReason, setDisputeReason] = useState("");
+  const [showDisputeForm, setShowDisputeForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const loadOrder = useCallback(async () => {
@@ -78,6 +80,24 @@ const OrderDetail = () => {
     }
   };
 
+  const handleOpenDispute = async () => {
+    if (disputeReason.trim().length < 5) {
+      toast.error("Please explain the dispute (min 5 characters)");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await ordersApi.openDispute(order._id, disputeReason.trim());
+      setOrder(res.order);
+      setShowDisputeForm(false);
+      toast.success("Dispute escalated to platform arbitrator");
+    } catch (error) {
+      toast.error(error.message || "Failed to open dispute");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   if (loading) {
     return <Loading />;
   }
@@ -104,7 +124,37 @@ const OrderDetail = () => {
             {order.trackingCode ? ` • Tracking: ${order.trackingCode}` : ""}
           </p>
         </div>
-        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+        <div className="no-print" style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            style={{
+              padding: "8px 14px",
+              background: "#0f172a",
+              color: "#fff",
+              border: "none",
+              borderRadius: "6px",
+              cursor: "pointer",
+            }}
+          >
+            🖨 Print Invoice
+          </button>
+          {order.returnRequest?.status === "REJECTED" && order.disputeStatus !== "OPEN" && (
+            <button
+              type="button"
+              onClick={() => setShowDisputeForm(!showDisputeForm)}
+              style={{
+                padding: "8px 14px",
+                background: "#7c3aed",
+                color: "#fff",
+                border: "none",
+                borderRadius: "6px",
+                cursor: "pointer",
+              }}
+            >
+              Escalate Dispute
+            </button>
+          )}
           {canCancel && (
             <button
               type="button"
@@ -185,6 +235,26 @@ const OrderDetail = () => {
             style={{ padding: "8px 16px", background: "#d97706", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer" }}
           >
             {submitting ? "Submitting..." : "Submit Return Request"}
+          </button>
+        </div>
+      )}
+
+      {showDisputeForm && (
+        <div className="no-print" style={{ padding: "16px", background: "#f5f3ff", borderRadius: "8px", marginBottom: "20px" }}>
+          <h4>Escalate Dispute to Faxhion Platform</h4>
+          <textarea
+            placeholder="Explain why you disagree with the shop's decision..."
+            value={disputeReason}
+            onChange={(e) => setDisputeReason(e.target.value)}
+            style={{ width: "100%", padding: "8px", margin: "8px 0", minHeight: "60px" }}
+          />
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={handleOpenDispute}
+            style={{ padding: "8px 16px", background: "#7c3aed", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer" }}
+          >
+            Submit Dispute
           </button>
         </div>
       )}

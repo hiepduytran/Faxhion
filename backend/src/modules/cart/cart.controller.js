@@ -11,6 +11,11 @@ const addItem = asyncHandler(async (req, res) => {
   res.json({ success: true, message: "Added to cart", cartData });
 });
 
+const mergeCart = asyncHandler(async (req, res) => {
+  const cartData = await cartService.mergeGuestCart(req.user.id, req.body.items || {});
+  res.json({ success: true, message: "Guest cart merged", cartData });
+});
+
 const removeItem = asyncHandler(async (req, res) => {
   const cartData = await cartService.removeItem(req.user.id, req.params.itemId);
   res.json({ success: true, message: "Removed from cart", cartData });
@@ -24,6 +29,7 @@ const clearCart = asyncHandler(async (req, res) => {
 module.exports = {
   getCart,
   addItem,
+  mergeCart,
   removeItem,
   clearCart,
 };

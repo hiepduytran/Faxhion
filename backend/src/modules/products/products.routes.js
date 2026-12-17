@@ -6,6 +6,8 @@ const { validate } = require("../../common/middlewares/validate.middleware");
 const { ROLES } = require("../../common/constants/enums");
 const {
   createProductSchema,
+  updateProductSchema,
+  bulkImportSchema,
   listProductsQuerySchema,
   searchProductsQuerySchema,
 } = require("./products.validation");
@@ -36,7 +38,16 @@ router.get(
   validate(searchProductsQuerySchema, "query"),
   productsController.searchProducts
 );
+router.get("/import-template.csv", productsController.downloadImportTemplate);
 router.get("/:id", productsController.getProductById);
+
+router.post(
+  "/bulk-import",
+  authenticate,
+  authorizeRoles(ROLES.ADMIN, ROLES.SELLER),
+  validate(bulkImportSchema),
+  productsController.bulkImport
+);
 
 router.post(
   "/",
@@ -44,6 +55,14 @@ router.post(
   authorizeRoles(ROLES.ADMIN, ROLES.SELLER),
   validate(createProductSchema),
   productsController.createProduct
+);
+
+router.patch(
+  "/:id",
+  authenticate,
+  authorizeRoles(ROLES.ADMIN, ROLES.SELLER),
+  validate(updateProductSchema),
+  productsController.updateProduct
 );
 
 router.delete(

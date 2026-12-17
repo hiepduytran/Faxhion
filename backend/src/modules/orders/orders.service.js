@@ -8,6 +8,8 @@ const {
   calculateDiscount,
 } = require("../coupons/coupons.service");
 const { notifyUser } = require("../notifications/notifications.service");
+const { logAudit } = require("../audit-logs/audit-logs.service");
+const { sanitizeText } = require("../../common/utils/sanitize");
 const {
   ORDER_STATUS,
   PAYMENT_METHOD,
@@ -97,6 +99,25 @@ async function createOrder(user, payload) {
   }
 
   const baseOrderCode = await generateCode("FX");
+
+  // Anti-Fraud: Block COD for accounts with >= 3 orders and >= 50% cancellation rate
+  if ((payload.paymentMethod || PAYMENT_METHOD.PAYPAL) === PAYMENT_METHOD.COD) {
+    const buyer = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: { totalOrdersCount: true, cancelCount: true },
+    });
+    if (
+      buyer &&
+      buyer.totalOrdersCount >= 3 &&
+      buyer.cancelCount / buyer.totalOrdersCount >= 0.5
+    ) {
+      throw new AppError(
+        403,
+        "COD is temporarily disabled for this account due to high cancellation rate. Please use Bank Transfer (VietQR).",
+        "Forbidden"
+      );
+    }
+  }
 
   const createdOrders = await prisma.$transaction(async (tx) => {
     const now = new Date();
@@ -258,6 +279,14 @@ async function createOrder(user, payload) {
       const coupon = await tx.coupon.findUnique({ where: { code: payload.couponCode } });
       assertCouponUsable(coupon, grandSubtotal);
 
+      // Anti-Fraud: enforce 1 use per user per coupon
+      const alreadyUsed = await tx.couponUsage.findUnique({
+        where: { couponId_userId: { couponId: coupon.id, userId: user.id } },
+      });
+      if (alreadyUsed) {
+        throw new AppError(409, `You have already used promo code "${coupon.code}"`, "Conflict");
+      }
+
       if (coupon.usageLimit != null) {
         const incremented = await tx.coupon.updateMany({
           where: { id: coupon.id, isActive: true, usedCount: { lt: coupon.usageLimit } },
@@ -272,6 +301,10 @@ async function createOrder(user, payload) {
           data: { usedCount: { increment: 1 } },
         });
       }
+
+      await tx.couponUsage.create({
+        data: { couponId: coupon.id, couponCode: coupon.code, userId: user.id },
+      });
 
       if (coupon.scope === COUPON_SCOPE.FREESHIP) {
         hasFreeshipVoucher = true;
@@ -364,6 +397,7 @@ async function createOrder(user, payload) {
           platformFee,
           sellerNetAmount,
           sellerSettled: false,
+          vatInvoice: payload.vatInvoice || undefined,
           total,
           paymentMethod: resolvedPaymentMethod,
           paymentStatus: resolvedPaymentStatus,
@@ -417,6 +451,7 @@ async function createOrder(user, payload) {
         address: payload.address,
         phoneNumber: payload.phoneNumber,
         cartData: nextCart,
+        totalOrdersCount: { increment: results.length },
       },
     });
 
@@ -502,16 +537,22 @@ async function updateOrderStatus(orderId, { status, paymentStatus, trackingCode,
     });
 
     let sellerSettled = existing.sellerSettled;
+    let escrowReleaseAt = existing.escrowReleaseAt;
     if (
       status === ORDER_STATUS.COMPLETED &&
       !existing.sellerSettled &&
       existing.shopId &&
       existing.sellerNetAmount > 0
     ) {
+      const shop = await tx.shop.findUnique({ where: { id: existing.shopId } });
+      const holdDays = shop?.escrowDays ?? 3;
+      escrowReleaseAt = new Date(Date.now() + holdDays * 24 * 60 * 60 * 1000);
+
+      // Escrow holding: credit pendingBalance first; BullMQ releases to available balance after holdDays
       await tx.shop.update({
         where: { id: existing.shopId },
         data: {
-          balance: { increment: existing.sellerNetAmount },
+          pendingBalance: { increment: existing.sellerNetAmount },
           totalEarned: { increment: existing.sellerNetAmount },
         },
       });
@@ -526,6 +567,7 @@ async function updateOrderStatus(orderId, { status, paymentStatus, trackingCode,
         trackingCode: nextTracking,
         statusHistory: history,
         sellerSettled,
+        escrowReleaseAt,
       },
     });
   });
@@ -593,11 +635,16 @@ async function cancelMyOrder(userId, orderId, reason) {
       at: new Date(),
     });
 
+    await tx.user.update({
+      where: { id: userId },
+      data: { cancelCount: { increment: 1 } },
+    });
+
     return tx.order.update({
       where: { id: existing.id },
       data: {
         status: ORDER_STATUS.CANCELLED,
-        cancelReason: reason,
+        cancelReason: sanitizeText(reason),
         statusHistory: history,
       },
     });
@@ -751,6 +798,109 @@ async function handlePaymentWebhook(payload, signature) {
   return toApiOrder(updated);
 }
 
+async function openDispute(userId, orderId, reason) {
+  const existing = await prisma.order.findFirst({
+    where: { id: orderId, user: { is: { userId } } },
+  });
+  if (!existing) throw new AppError(404, "Order not found", "Not Found");
+  if (existing.disputeStatus === "OPEN") {
+    throw new AppError(409, "A dispute is already open for this order", "Conflict");
+  }
+
+  const cleanReason = sanitizeText(reason);
+  const history = Array.isArray(existing.statusHistory) ? [...existing.statusHistory] : [];
+  history.push({
+    status: "dispute_opened",
+    note: `Customer escalated dispute to Platform: ${cleanReason}`,
+    at: new Date(),
+  });
+
+  const updated = await prisma.order.update({
+    where: { id: existing.id },
+    data: {
+      disputeStatus: "OPEN",
+      disputeReason: cleanReason,
+      statusHistory: history,
+    },
+  });
+
+  return toApiOrder(updated);
+}
+
+async function resolveDispute(orderId, { decision, note }, adminActor) {
+  const updated = await prisma.$transaction(async (tx) => {
+    const existing = await tx.order.findUnique({ where: { id: orderId } });
+    if (!existing || existing.disputeStatus !== "OPEN") {
+      throw new AppError(404, "Open dispute not found for this order", "Not Found");
+    }
+
+    const cleanNote = sanitizeText(note || "");
+    const history = Array.isArray(existing.statusHistory) ? [...existing.statusHistory] : [];
+    const data = {
+      disputeStatus: decision,
+      disputeResolvedNote: cleanNote,
+    };
+
+    if (decision === "REFUND_CUSTOMER") {
+      if (!CANCELLED_STATES.has(existing.status)) {
+        await restoreOrderInventory(tx, existing.products);
+      }
+      if (existing.sellerSettled && !existing.escrowReleased && existing.shopId) {
+        await tx.shop.update({
+          where: { id: existing.shopId },
+          data: {
+            pendingBalance: { decrement: existing.sellerNetAmount },
+            totalEarned: { decrement: existing.sellerNetAmount },
+          },
+        });
+      }
+      data.status = ORDER_STATUS.REFUNDED;
+      data.paymentStatus = PAYMENT_STATUS.REFUNDED;
+      history.push({
+        status: "dispute_refunded",
+        note: cleanNote || "Platform arbitrator ruled: Refund Customer",
+        at: new Date(),
+      });
+    } else {
+      if (existing.sellerSettled && !existing.escrowReleased && existing.shopId) {
+        await tx.shop.update({
+          where: { id: existing.shopId },
+          data: {
+            pendingBalance: { decrement: existing.sellerNetAmount },
+            balance: { increment: existing.sellerNetAmount },
+          },
+        });
+        data.escrowReleased = true;
+      }
+      history.push({
+        status: "dispute_released_seller",
+        note: cleanNote || "Platform arbitrator ruled: Release funds to Seller",
+        at: new Date(),
+      });
+    }
+
+    data.statusHistory = history;
+    return tx.order.update({ where: { id: existing.id }, data });
+  });
+
+  await logAudit({
+    actor: adminActor,
+    action: `DISPUTE_${decision}`,
+    targetType: "Order",
+    targetId: orderId,
+    metadata: { decision, note },
+  });
+
+  await notifyUser(updated.user?.userId, {
+    title: `Dispute Resolved (${updated.orderCode || ""})`,
+    message: `Platform decision: ${decision.replace("_", " ")}.`,
+    type: "ORDER",
+    link: `/order_detail/${updated.id}`,
+  });
+
+  return toApiOrder(updated);
+}
+
 async function deleteOrder(orderId) {
   const deleted = await prisma.order.delete({ where: { id: orderId } });
   return toApiOrder(deleted);
@@ -766,6 +916,8 @@ module.exports = {
   cancelMyOrder,
   requestReturn,
   resolveReturn,
+  openDispute,
+  resolveDispute,
   handlePaymentWebhook,
   deleteOrder,
 };

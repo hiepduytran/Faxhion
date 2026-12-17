@@ -52,7 +52,28 @@ async function addItem(userId, payload) {
 
   await prisma.user.update({
     where: { id: userId },
-    data: { cartData: cart },
+    data: { cartData: cart, cartUpdatedAt: new Date() },
+  });
+
+  return cart;
+}
+
+async function mergeGuestCart(userId, guestItems = {}) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { cartData: true },
+  });
+  if (!user) throw new AppError(404, "User not found", "Not Found");
+
+  const cart = normalizeCartData(user.cartData);
+  const incoming = normalizeCartData(guestItems);
+  for (const [key, qty] of Object.entries(incoming)) {
+    cart[key] = (cart[key] || 0) + qty;
+  }
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: { cartData: cart, cartUpdatedAt: new Date() },
   });
 
   return cart;
@@ -77,7 +98,7 @@ async function removeItem(userId, itemKey) {
 
   await prisma.user.update({
     where: { id: userId },
-    data: { cartData: cart },
+    data: { cartData: cart, cartUpdatedAt: new Date() },
   });
 
   return cart;
@@ -86,7 +107,7 @@ async function removeItem(userId, itemKey) {
 async function clearCart(userId) {
   await prisma.user.update({
     where: { id: userId },
-    data: { cartData: {} },
+    data: { cartData: {}, cartUpdatedAt: null },
   });
   return {};
 }
@@ -94,6 +115,7 @@ async function clearCart(userId) {
 module.exports = {
   getCart,
   addItem,
+  mergeGuestCart,
   removeItem,
   clearCart,
 };

@@ -6,8 +6,8 @@
 - **AFTER completing any task:** Update `.agent/context/PROGRESS.md` with what was changed, verified, and what comes next.
 
 ## 2. Locked Tech Stack (2 Standalone Projects)
-- **Backend (`backend/`):** Express 4 + Node.js, **Prisma ORM 6**, **MongoDB 7 (Docker Replica Set `rs0`)**, **Redis 7**, **BullMQ**, **Socket.io**, JWT Access/Refresh Auth (`bcryptjs` + HttpOnly refresh cookie + `tokenVersion`), RBAC (`CUSTOMER` / `SELLER` / `ADMIN`), Zod request validation, Helmet, Rate Limiting, Multer image uploads (local `upload/images/`), Swagger OpenAPI (`/api/docs`), Global `errorHandler`.
-- **Frontend (`frontend/`):** React 18 + Vite 5, React Router v6 (lazy-loaded Storefront + Seller Center + Admin Portal merged in one SPA), **Redux Toolkit** (`auth`, `cart`, `notification` slices) + **TanStack Query** (server state cache & invalidation), Axios (`apiClient` with automatic JWT refresh interceptor), `socket.io-client`, `react-hook-form` + `zod`, `react-hot-toast`.
+- **Backend (`backend/`):** Express 4 + Node.js, **Prisma ORM 6**, **MongoDB 7 (Docker Replica Set `rs0`)**, **Redis 7**, **BullMQ**, **Socket.io**, JWT Access/Refresh Auth (`bcryptjs` + HttpOnly refresh cookie + `tokenVersion`), RBAC (`CUSTOMER` / `SELLER` / `ADMIN`), Zod request validation, Helmet, Redis-backed Rate Limiting (`rate-limit-redis`), Idempotency (`Idempotency-Key` in Redis), XSS Sanitization, `AuditLog`, Multer image uploads (local `upload/images/`), ExcelJS reporting, Swagger OpenAPI (`/api/docs`), Global `errorHandler`, **Jest + Supertest** test suite.
+- **Frontend (`frontend/`):** React 18 + Vite 5 (route-based `React.lazy` + vendor `manualChunks` + PWA), React Router v6 (Storefront + Seller Center + Admin Portal merged in one SPA), **Redux Toolkit** (`auth`, `cart`, `notification`, `ui` slices) + **TanStack Query** (server state cache & invalidation), Axios (`apiClient` with automatic JWT refresh interceptor), `socket.io-client`, `react-hook-form` + `zod`, `react-hot-toast`, bilingual `i18n` (`VI`/`EN`), `USD`/`VND` currency toggle, Dark Mode.
 
 ## 3. Core Commands (Run inside each folder)
 - **Backend (`cd backend`):**
@@ -16,6 +16,7 @@
   - Open Prisma Studio: `npm run prisma:studio`
   - Seed admin user: `npm run seed:admin`
   - Seed categories, vouchers, flagship shop, variants & flash sale: `npm run seed:catalog`
+  - Run Unit & E2E tests (Jest + Supertest): `npm test`
   - Dev server: `npm run dev`
 - **Frontend (`cd frontend`):**
   - Dev server: `npm run dev`
@@ -26,5 +27,5 @@
 1. **Strict 2-Folder Independence:** Keep `backend/` and `frontend/` 100% independent (no cross-folder imports). Keep shared constants/enums synchronized between `backend/src/common/constants/enums.js` and `frontend/src/constants/enums.js`.
 2. **Modular Domain-Driven Backend:** Every feature lives in `backend/src/modules/<domain>/` with clear separation: `*.validation.js`, `*.service.js`, `*.controller.js`, `*.routes.js`, backed by `backend/prisma/schema.prisma`. Keep business logic inside services, never in controllers.
 3. **Centralized Frontend API Layer:** Never call raw `fetch("http://localhost:4000/...")` in components. All HTTP calls must go through `frontend/src/lib/api/*.api.js` using `apiClient`.
-4. **Role-Based Access Control:** Admin endpoints require `authenticate` + `authorizeRoles(ROLES.ADMIN)`, Seller endpoints require `authorizeRoles(ROLES.SELLER, ROLES.ADMIN)`, and `/admin/*` routes are wrapped in `<ProtectedRoute requiredRole={ROLES.ADMIN}>` on the frontend.
-5. **Transaction Safety:** Multi-step state mutations (checkout Sub-Order splitting, variant stock decrement, Flash Sale slot increment, coupon usage increment, RMA refund & stock restore, seller payout deduction) MUST execute inside `prisma.$transaction(async (tx) => ...)`.
+4. **Role-Based Access Control:** Admin endpoints require `authenticate` + `authorizeRoles(ROLES.ADMIN)`, Seller endpoints require `authorizeRoles(ROLES.SELLER, ROLES.ADMIN)`, and `/admin/*` routes are wrapped in `<ProtectedRoute requiredRole={ROLES.ADMIN}>` on the frontend (rendering `403 ForbiddenPage` on mismatch).
+5. **Transaction, Anti-Fraud & Audit Safety:** Multi-step state mutations (checkout Sub-Order splitting, variant stock decrement, Flash Sale slot increment, per-user `CouponUsage` enforcement, Escrow `pendingBalance` settlement, RMA/Dispute refund & stock restore, seller payout deduction) MUST execute inside `prisma.$transaction(async (tx) => ...)` and log sensitive Admin/Seller actions via `logAudit`.

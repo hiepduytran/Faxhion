@@ -14,6 +14,15 @@ const orderProductSchema = z.object({
   color: z.string().trim().optional().default("Default"),
 });
 
+const vatInvoiceSchema = z
+  .object({
+    companyName: z.string().trim().min(1),
+    taxCode: z.string().trim().min(5),
+    companyAddress: z.string().trim().min(3),
+    email: z.string().trim().email(),
+  })
+  .optional();
+
 const createOrderSchema = z.object({
   products: z.array(orderProductSchema).min(1, "Order must contain at least one product"),
   address: z.string().trim().min(1, "Address is required"),
@@ -36,6 +45,7 @@ const createOrderSchema = z.object({
     .transform((v) => v.toUpperCase())
     .optional(),
   purchasedCartKeys: z.array(z.string().trim().min(1)).optional(),
+  vatInvoice: vatInvoiceSchema,
 });
 
 const updateOrderStatusSchema = z.object({
@@ -70,11 +80,22 @@ const paymentWebhookSchema = z.object({
   amount: z.coerce.number().min(0).optional(),
 });
 
+const openDisputeSchema = z.object({
+  reason: z.string().trim().min(5, "Please explain the dispute reason"),
+});
+
+const resolveDisputeSchema = z.object({
+  decision: z.enum(["REFUND_CUSTOMER", "RELEASE_SELLER"]),
+  note: z.string().trim().optional().default(""),
+});
+
 module.exports = {
   createOrderSchema,
   updateOrderStatusSchema,
   cancelOrderSchema,
   requestReturnSchema,
   resolveReturnSchema,
+  openDisputeSchema,
+  resolveDisputeSchema,
   paymentWebhookSchema,
 };

@@ -52,6 +52,16 @@ export const productsApi = {
     return data;
   },
 
+  async update(id, payload) {
+    const { data } = await apiClient.patch(`/products/${id}`, payload);
+    return data;
+  },
+
+  async bulkImport(items) {
+    const { data } = await apiClient.post("/products/bulk-import", { items });
+    return data;
+  },
+
   async remove(id) {
     const { data } = await apiClient.delete(`/products/${id}`);
     return data;

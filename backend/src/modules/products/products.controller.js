@@ -40,6 +40,35 @@ const createProduct = asyncHandler(async (req, res) => {
   });
 });
 
+const updateProduct = asyncHandler(async (req, res) => {
+  const product = await productsService.updateProduct(req.params.id, req.body, req.user);
+  res.json({
+    success: true,
+    message: "Product updated successfully",
+    product,
+  });
+});
+
+const bulkImport = asyncHandler(async (req, res) => {
+  const products = await productsService.bulkImportProducts(req.body.items, req.user);
+  res.status(201).json({
+    success: true,
+    message: `Imported ${products.length} products successfully`,
+    products,
+  });
+});
+
+const downloadImportTemplate = (_req, res) => {
+  const csv = [
+    "name,category,old_price,new_price,stock,image,description",
+    '"Classic Cotton Tee",men,35,25,50,"http://localhost:4000/images/product_1.png","Soft 100% cotton t-shirt"',
+    '"Summer Floral Dress",women,65,49,30,"http://localhost:4000/images/product_2.png","Lightweight floral midi dress"',
+  ].join("\n");
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", 'attachment; filename="faxhion-products-template.csv"');
+  res.send(csv);
+};
+
 const deleteProduct = asyncHandler(async (req, res) => {
   const product = await productsService.deleteProduct(req.params.id, req.user);
   res.json({
@@ -57,5 +86,8 @@ module.exports = {
   searchProducts,
   getProductById,
   createProduct,
+  updateProduct,
+  bulkImport,
+  downloadImportTemplate,
   deleteProduct,
 };

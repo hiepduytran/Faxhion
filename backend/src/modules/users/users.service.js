@@ -2,6 +2,7 @@ const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 const { prisma } = require("../../config/database");
 const { toSafeUser, toApiProduct } = require("../../common/utils/serializers");
+const { logAudit } = require("../audit-logs/audit-logs.service");
 const { AppError } = require("../../common/errors/app-error");
 
 async function getProfile(userId) {
@@ -225,6 +226,85 @@ async function toggleWishlist(userId, productId) {
   return { wishlistIds: nextIds, added };
 }
 
+// --- Admin User Management & Self Account Anonymization ---
+async function listUsersAdmin(search = "") {
+  const where = search
+    ? {
+        OR: [
+          { username: { contains: search, mode: "insensitive" } },
+          { email: { contains: search, mode: "insensitive" } },
+        ],
+      }
+    : {};
+  const users = await prisma.user.findMany({
+    where,
+    orderBy: { createdAt: "desc" },
+  });
+  return users.map((u) => ({
+    ...toSafeUser(u),
+    totalOrdersCount: u.totalOrdersCount || 0,
+    cancelCount: u.cancelCount || 0,
+    anonymizedAt: u.anonymizedAt || null,
+  }));
+}
+
+async function adminUpdateUser(targetUserId, payload, adminActor, ip = "") {
+  const existing = await prisma.user.findUnique({ where: { id: targetUserId } });
+  if (!existing) throw new AppError(404, "User not found", "Not Found");
+
+  const data = {};
+  if (payload.isActive !== undefined) {
+    data.isActive = payload.isActive;
+    if (payload.isActive === false) {
+      data.tokenVersion = { increment: 1 };
+    }
+  }
+  if (payload.role !== undefined) data.role = payload.role;
+
+  const updated = await prisma.user.update({
+    where: { id: targetUserId },
+    data,
+  });
+
+  await logAudit({
+    actor: adminActor,
+    action: "ADMIN_UPDATE_USER",
+    targetType: "User",
+    targetId: targetUserId,
+    ip,
+    metadata: {
+      before: { isActive: existing.isActive, role: existing.role },
+      after: { isActive: updated.isActive, role: updated.role },
+    },
+  });
+
+  return toSafeUser(updated);
+}
+
+async function anonymizeMyAccount(userId) {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) throw new AppError(404, "User not found", "Not Found");
+
+  const anonId = user.id.slice(-8);
+  await prisma.user.update({
+    where: { id: userId },
+    data: {
+      username: `Deleted User #${anonId}`,
+      email: `deleted_${anonId}_${Date.now()}@anonymized.local`,
+      phoneNumber: "",
+      address: "",
+      addresses: [],
+      wishlist: [],
+      cartData: {},
+      isActive: false,
+      anonymizedAt: new Date(),
+      tokenVersion: { increment: 1 },
+    },
+  });
+
+  return { anonymized: true };
+}
+
 module.exports = {
   getProfile,
   updateProfile,
@@ -235,4 +315,7 @@ module.exports = {
   setDefaultAddress,
   getWishlist,
   toggleWishlist,
+  listUsersAdmin,
+  adminUpdateUser,
+  anonymizeMyAccount,
 };

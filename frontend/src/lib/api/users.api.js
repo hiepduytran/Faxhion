@@ -45,4 +45,21 @@ export const usersApi = {
     const { data } = await apiClient.post(`/users/me/wishlist/${productId}`);
     return data;
   },
+
+  async deleteMyAccount() {
+    const { data } = await apiClient.delete("/users/me");
+    return data;
+  },
+
+  async listUsersAdmin(search = "") {
+    const { data } = await apiClient.get("/users/admin/all", {
+      params: search ? { search } : undefined,
+    });
+    return data.users || [];
+  },
+
+  async adminUpdateUser(userId, payload) {
+    const { data } = await apiClient.patch(`/users/admin/${userId}`, payload);
+    return data;
+  },
 };

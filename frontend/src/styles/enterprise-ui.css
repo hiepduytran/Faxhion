@@ -418,3 +418,82 @@ body {
     gap: 16px !important;
   }
 }
+
+/* ==========================================================================
+   Dark Mode Theme, Skeleton Shimmer & Print Invoice Rules
+   ========================================================================== */
+
+[data-theme="dark"] {
+  --fx-bg: #0f172a;
+  --fx-surface: #1e293b;
+  --fx-border: #334155;
+  --fx-text: #f1f5f9;
+  --fx-muted: #94a3b8;
+  --fx-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .navbar,
+[data-theme="dark"] .admin-panel-card,
+[data-theme="dark"] .sidebar,
+[data-theme="dark"] .fx-cart-shop-card,
+[data-theme="dark"] .fx-cart-select-bar,
+[data-theme="dark"] .checkout-container,
+[data-theme="dark"] .loginsignup-container,
+[data-theme="dark"] .update-infor-container {
+  background: var(--fx-surface) !important;
+  color: var(--fx-text) !important;
+  border-color: var(--fx-border) !important;
+}
+
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background: #0f172a !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+
+.fx-skeleton-card {
+  background: var(--fx-surface);
+  border: 1px solid var(--fx-border);
+  border-radius: var(--fx-radius);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fx-skeleton-img {
+  width: 100%;
+  height: 220px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  animation: fxShimmer 1.4s infinite;
+}
+
+.fx-skeleton-line {
+  height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  animation: fxShimmer 1.4s infinite;
+}
+
+@keyframes fxShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media print {
+  .navbar,
+  .footer,
+  .sidebar,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+}

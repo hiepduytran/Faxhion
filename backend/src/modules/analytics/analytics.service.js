@@ -1,3 +1,4 @@
+const ExcelJS = require("exceljs");
 const { prisma } = require("../../config/database");
 const { ORDER_STATUS, SHOP_STATUS } = require("../../common/constants/enums");
 const { toApiProduct } = require("../../common/utils/serializers");
@@ -111,7 +112,82 @@ async function exportOrdersCsv() {
   return [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
 }
 
+async function exportWorkbookBuffer() {
+  const [overview, orders, products] = await Promise.all([
+    getAdminOverview(),
+    prisma.order.findMany({ orderBy: { createdAt: "desc" } }),
+    prisma.product.findMany({ where: { isActive: true }, orderBy: { productId: "asc" } }),
+  ]);
+
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "Faxhion Marketplace";
+  wb.created = new Date();
+
+  const summarySheet = wb.addWorksheet("Summary KPIs");
+  summarySheet.columns = [
+    { header: "Metric", key: "metric", width: 28 },
+    { header: "Value", key: "value", width: 20 },
+  ];
+  summarySheet.addRows([
+    { metric: "Total GMV Revenue ($)", value: overview.kpis.totalRevenue },
+    { metric: "Platform Commission ($)", value: overview.kpis.totalPlatformCommission },
+    { metric: "Total Orders", value: overview.kpis.totalOrders },
+    { metric: "Total Users", value: overview.kpis.totalUsers },
+    { metric: "Active Products", value: overview.kpis.totalActiveProducts },
+    { metric: "Active Shops", value: overview.kpis.totalActiveShops },
+  ]);
+
+  const ordersSheet = wb.addWorksheet("Orders");
+  ordersSheet.columns = [
+    { header: "Order Code", key: "code", width: 20 },
+    { header: "Date", key: "date", width: 22 },
+    { header: "Customer", key: "customer", width: 20 },
+    { header: "Shop", key: "shop", width: 20 },
+    { header: "Status", key: "status", width: 14 },
+    { header: "Payment", key: "payment", width: 18 },
+    { header: "Total ($)", key: "total", width: 12 },
+    { header: "Commission ($)", key: "fee", width: 14 },
+  ];
+  orders.forEach((o) => {
+    ordersSheet.addRow({
+      code: o.orderCode || o.id,
+      date: new Date(o.createdAt || o.date).toISOString(),
+      customer: o.user?.username || "",
+      shop: o.shopName || "Faxhion Official",
+      status: o.status,
+      payment: `${o.paymentMethod} (${o.paymentStatus})`,
+      total: o.total,
+      fee: o.platformFee || 0,
+    });
+  });
+
+  const invSheet = wb.addWorksheet("Inventory");
+  invSheet.columns = [
+    { header: "Product ID", key: "id", width: 12 },
+    { header: "Name", key: "name", width: 36 },
+    { header: "Category", key: "category", width: 14 },
+    { header: "Shop", key: "shop", width: 20 },
+    { header: "Price ($)", key: "price", width: 12 },
+    { header: "Stock", key: "stock", width: 10 },
+    { header: "Sold", key: "sold", width: 10 },
+  ];
+  products.forEach((p) => {
+    invSheet.addRow({
+      id: p.productId,
+      name: p.name,
+      category: p.category,
+      shop: p.shopName || "Faxhion Official",
+      price: p.new_price,
+      stock: p.stock,
+      sold: p.soldCount || 0,
+    });
+  });
+
+  return wb.xlsx.writeBuffer();
+}
+
 module.exports = {
   getAdminOverview,
   exportOrdersCsv,
+  exportWorkbookBuffer,
 };

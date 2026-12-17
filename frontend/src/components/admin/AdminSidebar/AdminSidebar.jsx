@@ -62,6 +62,24 @@ const AdminSidebar = () => {
           <p>Review Management</p>
         </div>
       </Link>
+      <Link to="/admin/users" style={{ textDecoration: "none" }}>
+        <div className="sidebar-item">
+          <img src={listProductIcon} alt="" />
+          <p>Users</p>
+        </div>
+      </Link>
+      <Link to="/admin/settings" style={{ textDecoration: "none" }}>
+        <div className="sidebar-item">
+          <img src={addProductIcon} alt="" />
+          <p>Site Settings</p>
+        </div>
+      </Link>
+      <Link to="/admin/audit_logs" style={{ textDecoration: "none" }}>
+        <div className="sidebar-item">
+          <img src={orderManagementIcon} alt="" width="30px" />
+          <p>Audit Logs</p>
+        </div>
+      </Link>
     </div>
   );
 };

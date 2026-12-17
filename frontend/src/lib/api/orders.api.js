@@ -1,8 +1,9 @@
 import { apiClient } from "./client";
 
 export const ordersApi = {
-  async create(payload) {
-    const { data } = await apiClient.post("/orders", payload);
+  async create(payload, idempotencyKey) {
+    const headers = idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined;
+    const { data } = await apiClient.post("/orders", payload, { headers });
     return data;
   },
 
@@ -49,6 +50,16 @@ export const ordersApi = {
 
   async resolveReturn(orderId, payload) {
     const { data } = await apiClient.patch(`/orders/${orderId}/return`, payload);
+    return data;
+  },
+
+  async openDispute(orderId, reason) {
+    const { data } = await apiClient.post(`/orders/${orderId}/dispute`, { reason });
+    return data;
+  },
+
+  async resolveDispute(orderId, payload) {
+    const { data } = await apiClient.patch(`/orders/${orderId}/dispute`, payload);
     return data;
   },
 

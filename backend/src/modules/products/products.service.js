@@ -2,6 +2,8 @@ const { prisma } = require("../../config/database");
 const { getNextSequence } = require("../../common/utils/sequence");
 const { toApiProduct } = require("../../common/utils/serializers");
 const { getCache, setCache, delCache } = require("../../common/redis/redis.service");
+const { sanitizeText } = require("../../common/utils/sanitize");
+const { logAudit } = require("../audit-logs/audit-logs.service");
 const { PRODUCT_SIZES, ROLES, SHOP_STATUS } = require("../../common/constants/enums");
 const { AppError } = require("../../common/errors/app-error");
 
@@ -249,6 +251,84 @@ async function createProduct(payload, actor) {
   return toApiProduct(product);
 }
 
+async function updateProduct(productId, payload, actor) {
+  const numericId = Number(productId);
+  if (Number.isNaN(numericId)) {
+    throw new AppError(400, "Invalid product ID", "Bad Request");
+  }
+
+  const existing = await prisma.product.findFirst({
+    where: { productId: numericId, isActive: true },
+  });
+  if (!existing) {
+    throw new AppError(404, "Product not found", "Not Found");
+  }
+
+  if (actor && actor.role === ROLES.SELLER) {
+    const shop = await prisma.shop.findUnique({ where: { ownerId: actor.id } });
+    if (!shop || existing.shopId !== shop.id) {
+      throw new AppError(403, "You can only edit products in your own shop", "Forbidden");
+    }
+  }
+
+  const data = {};
+  if (payload.name !== undefined) data.name = sanitizeText(payload.name);
+  if (payload.image !== undefined) data.image = payload.image;
+  if (payload.images !== undefined) data.images = payload.images;
+  if (payload.category !== undefined) data.category = payload.category;
+  if (payload.new_price !== undefined) data.new_price = payload.new_price;
+  if (payload.old_price !== undefined) data.old_price = payload.old_price;
+  if (payload.description !== undefined) data.description = sanitizeText(payload.description);
+
+  if (Array.isArray(payload.variants) && payload.variants.length > 0) {
+    const normalizedVariants = payload.variants.map((v, idx) => ({
+      sku:
+        v.sku ||
+        `FX-${numericId}-${(v.color || "DEF").toUpperCase().slice(0, 3)}-${v.size || "M"}-${idx + 1}`,
+      color: v.color || "Default",
+      size: v.size || "M",
+      stock: Number(v.stock) || 0,
+      price: v.price ?? null,
+    }));
+    data.variants = normalizedVariants;
+    data.sizes = Array.from(new Set(normalizedVariants.map((v) => v.size)));
+    data.stock = normalizedVariants.reduce((sum, v) => sum + v.stock, 0);
+  } else if (payload.stock !== undefined) {
+    data.stock = payload.stock;
+  }
+
+  const updated = await prisma.product.update({
+    where: { id: existing.id },
+    data,
+  });
+
+  await delCache(CACHE_KEYS.NEW_COLLECTION, CACHE_KEYS.POPULAR_WOMEN);
+  await logAudit({
+    actor,
+    action: "UPDATE_PRODUCT",
+    targetType: "Product",
+    targetId: String(numericId),
+    metadata: Object.keys(data),
+  });
+
+  return toApiProduct(updated);
+}
+
+async function bulkImportProducts(items, actor) {
+  const created = [];
+  for (const item of items) {
+    const prod = await createProduct(item, actor);
+    created.push(prod);
+  }
+  await logAudit({
+    actor,
+    action: "BULK_IMPORT_PRODUCTS",
+    targetType: "Product",
+    targetId: `count:${created.length}`,
+  });
+  return created;
+}
+
 async function deleteProduct(productId, actor) {
   const numericId = Number(productId);
   if (Number.isNaN(numericId)) {
@@ -286,6 +366,8 @@ module.exports = {
   searchProducts,
   getProductById,
   createProduct,
+  updateProduct,
+  bulkImportProducts,
   deleteProduct,
   buildDefaultVariants,
 };

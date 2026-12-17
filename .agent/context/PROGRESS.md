@@ -1,7 +1,7 @@
 # Faxhion Marketplace — Project Progress & Handoff
 
-> **Last Updated:** 2026-12-16
-> **Status:** Core Enterprise Architecture + Full Multi-Vendor Marketplace (Tiers 1–3) completed & verified.
+> **Last Updated:** 2026-12-17
+> **Status:** Enterprise Architecture + Multi-Vendor Marketplace (Tiers 1–3) + **P0 & P1 Commercial Readiness** completed and verified.
 
 ---
 
@@ -9,69 +9,68 @@
 
 ### Milestone 1 — Enterprise Architecture Refactor & Monorepo Split
 - Refactored monolithic `backend/index.js` into modular domain-driven Express architecture (`backend/src/modules/*`, `common/`, `config/`, `routes/`).
-- Merged legacy `admin/` into `frontend/`, migrated `frontend/` from CRA (`react-scripts`) to **Vite 5** (`@/` alias), and removed `admin/` folder.
+- Merged legacy `admin/` into `frontend/`, migrated `frontend/` from CRA to **Vite 5** (`@/` alias), and removed `admin/` folder.
 - Centralized all frontend HTTP calls in `frontend/src/lib/api/*.api.js` using Axios `apiClient` with automatic JWT refresh interceptor (`/api/v1/auth/refresh`).
 
 ### Milestone 2 — Local Docker Infrastructure & Prisma ORM 6 Migration
-- Added `backend/docker-compose.yml`:
-  - `faxhion-mongo` (`mongo:7`, Replica Set `rs0`, port `27017`, persistent volume `faxhion_mongo_data`)
-  - `faxhion-redis` (`redis:7-alpine`, port `6379`, persistent volume `faxhion_redis_data`)
-  - `faxhion-mongo-express` (UI at `http://localhost:8081`)
-- Migrated 100% from Mongoose to **Prisma ORM 6** (`backend/prisma/schema.prisma`) with full ACID transactions (`prisma.$transaction`) and global Prisma error mapping (`P2002` -> 409, `P2025` -> 404, `P2003/P2023` -> 400).
-- Synced legacy Atlas data (`npm run db:sync-atlas`) into local Docker MongoDB and seeded default admin, categories, coupons, flagship shop, SKU variants, and an active Flash Sale.
+- Added `backend/docker-compose.yml`: `faxhion-mongo` (`mongo:7`, Replica Set `rs0`, port `27017`), `faxhion-redis` (`redis:7-alpine`, port `6379`), and `faxhion-mongo-express` (`http://localhost:8081`).
+- Migrated 100% from Mongoose to **Prisma ORM 6** (`backend/prisma/schema.prisma`) with ACID transactions (`prisma.$transaction`) and global Prisma error mapping.
+- Synced legacy Atlas data (`npm run db:sync-atlas`) into local Docker MongoDB and seeded admin, categories, vouchers, flagship shop, SKU variants, and Flash Sale.
 
 ### Milestone 3 — Tier 1 (Full E-Commerce Core)
-- **Product SKU Variants:** `ProductVariant` (`sku`, `color`, `size`, `stock`, `price`) + `soldCount`; backfilled 10 variants (2 colors × 5 sizes) for all 28 products; variant-aware cart keys (`productId::size::color`).
-- **Search & Discovery:** `GET /api/v1/products` with category, search (Vietnamese accent-insensitive), min/max price, min rating, sort (`newest`, `best_selling`, `top_rated`, `price_asc`, `price_desc`), pagination + `GET /api/v1/products/suggestions` autocomplete.
-- **Address Book & Wishlist:** Multiple saved shipping addresses with default toggle (`/users/me/addresses`) + Wishlist toggle & `/wishlist` page.
-- **Shipping, Tracking & RMA:** `STANDARD` (free ≥ \$100 else \$5) & `EXPRESS` (\$12), order `statusHistory` timeline, tracking code, customer order cancellation (`pending` -> auto stock restore), customer Return/Refund request with evidence image upload, Admin RMA resolution (`COMPLETED` refund + stock restore / `REJECTED`).
-- **Payment Webhook & Auth OTP:** HMAC-SHA256 payment IPN webhook (`POST /api/v1/orders/webhook/payment`), `COD`/`PAYPAL`/`VNPAY`/`MOMO`/`VIETQR`, Forgot/Reset Password 6-digit OTP (`PasswordReset`, returns `devOtp` in non-production).
-- **Reviews:** Purchase verification on backend, review photo uploads (`/uploads/review`), and Admin Shop Reply (`PATCH /reviews/:id/reply`).
+- **Product SKU Variants:** `ProductVariant` (`sku`, `color`, `size`, `stock`, `price`) + `soldCount`; backfilled 10 variants for all 28 products; variant-aware cart keys (`productId::size::color`).
+- **Search & Discovery:** `GET /api/v1/products` with category, search (Vietnamese accent-insensitive), min/max price, min rating, sort, pagination + `GET /api/v1/products/suggestions`.
+- **Address Book & Wishlist:** Multiple shipping addresses (`/users/me/addresses`) + Wishlist toggle & `/wishlist`.
+- **Shipping, Tracking & RMA:** `STANDARD` & `EXPRESS` shipping, `statusHistory` timeline, tracking code, customer cancel (`pending` -> stock restore), Return/Refund (RMA) with evidence photo upload, Admin RMA resolution.
+- **Payment & Auth OTP:** Unified Bank Transfer (VietQR / VNPay / MoMo) + COD (removed `@paypal/react-paypal-js`), HMAC-SHA256 payment webhook (`POST /orders/webhook/payment`), Forgot/Reset Password 6-digit OTP (`PasswordReset`), migrated frontend form validation from `yup` to `zod`.
+- **Reviews:** Backend purchase verification, photo uploads (`/uploads/review`), Admin Shop Reply.
 
 ### Milestone 4 — Tier 2 (Multi-Vendor Marketplace)
-- **Shops & Seller Center:** `Shop` & `PayoutRequest` models, `SELLER` role, public Shop Storefront (`/shop/:slug`), Full 4-tab Seller Center (`/seller/dashboard`: Overview & Wallet/Payouts, My Products CRUD, Shop Orders fulfillment, Shop Vouchers CRUD), Admin Shop & Payout management (`/admin/shops`).
-- **Multi-Shop Sub-Order Splitting & Select-to-Checkout:** Cart grouped by Shop with per-item checkboxes & Select All; checkout splits multi-shop carts into separate per-shop `Order` documents sharing `parentOrderCode`, calculates commission (`platformFee`) & `sellerNetAmount`, and only clears purchased keys from cart.
-- **Flash Sales:** `FlashSale` model, live countdown on Home (`FlashSaleSection`), automatic `salePrice` & atomic `soldCount`/`maxPerUser` enforcement inside `orders.service.js`, Admin campaign manager (`/admin/flash_sales`).
+- **Shops & Seller Center:** `Shop` & `PayoutRequest` models, `SELLER` role, Shop Storefront (`/shop/:slug`), Full 4-tab Seller Center (`/seller/dashboard`: Wallet/Payouts, My Products, Shop Orders, Shop Vouchers), Admin Shop & Payout approvals (`/admin/shops`).
+- **Multi-Shop Sub-Order Splitting & Select-to-Checkout:** Shop-grouped Cart with checkboxes & Select All; multi-shop checkout automatically splits into per-shop `Order` documents sharing `parentOrderCode` with per-shop commission (`platformFee`) & `sellerNetAmount`.
+- **Flash Sales:** `FlashSale` model, live countdown on Home, automatic `salePrice` & atomic `soldCount`/`maxPerUser` enforcement inside `orders.service.js`, Admin manager (`/admin/flash_sales`).
 - **Multi-Layer Vouchers:** `PLATFORM` + `SHOP` + `FREESHIP` voucher stacking.
 - **Realtime Chat:** `ChatMessage` model, Socket.io rooms (`chat:${roomId}`), `/chat` page.
 
-### Milestone 5 — Tier 3 (Scale, Realtime, Background Jobs, Analytics & Responsive UI)
-- **Redis Caching:** `redis.service.js` caching hot product queries (60s TTL, auto-invalidated on writes).
-- **BullMQ Jobs:** `jobs.service.js` running repeatable cron (`*/5 * * * *`) to auto-cancel unpaid non-COD orders after 30 minutes, restore stock, and notify users.
-- **Realtime Notifications:** `Notification` model, Socket.io `notification:new` emission, live Notification Bell on Navbar.
-- **Admin Analytics Dashboard (`/admin/dashboard`):** GMV revenue, platform commission, 7-day revenue bar chart, top selling products, low-stock alerts (`≤ 15`), and CSV order export.
-- **Unified Enterprise UI & Mobile Responsiveness:** `frontend/src/styles/enterprise-ui.css` with unified design tokens and full Tablet/Mobile breakpoints across Storefront, Seller Center, and Admin Portal.
-- **Unified Bank Transfer Checkout & Zod Validation:** Removed `@paypal/react-paypal-js` and `yup`; standardized Checkout on unified Bank Transfer (VietQR / VNPay / MoMo with dynamic VietQR preview) + COD, and migrated frontend form validation to `react-hook-form` + `zod` (`zodResolver`).
-- **Route-Based Lazy Loading & Code Splitting:** All Storefront, Seller Center, and Admin routes in `AppRouter.jsx` use `React.lazy` + `<Suspense fallback={<Loading />}>`, paired with Vite `manualChunks` (`vendor-react`, `vendor-state`, `vendor-network`, `vendor-forms`, `vendor-icons`).
-- **Redux Toolkit + TanStack Query State Architecture:** Replaced all 3 React Contexts with **Redux Toolkit** (`store/slices/authSlice.js`, `cartSlice.js`, `notificationSlice.js`) for client global state and **TanStack Query** (`lib/query/queryClient.js`, `useCatalogQueries.js`) for server state caching & invalidation, bootstrapped via `providers/AppProviders.jsx`.
+### Milestone 5 — Tier 3 (Scale, Realtime, State Architecture & Responsive UI)
+- **Redis Caching & BullMQ Jobs:** Product hot-query caching (`redis.service.js`), BullMQ cron jobs (`expire-unpaid-orders`, `release-escrow`, `abandoned-cart-reminder`).
+- **Realtime Notifications:** `Notification` model, Socket.io `notification:new`, live Notification Bell on Navbar.
+- **Admin Analytics & Exports:** `/admin/dashboard` with GMV, commission, 7-day revenue bar chart, top products, low-stock alerts, CSV export, and multi-sheet Excel (`.xlsx`) export.
+- **Frontend Enterprise Architecture:** Replaced React Contexts with **Redux Toolkit** (`auth`, `cart`, `notification`, `ui` slices) + **TanStack Query** (`useCatalogQueries`), added route-based `React.lazy` + Vite `manualChunks`, and responsive mobile design system (`enterprise-ui.css`).
+
+### Milestone 6 — P0 & P1 Commercial Readiness
+- **P0 Security, Anti-Fraud, Escrow & Testing:**
+  - `Idempotency-Key` Redis middleware on `POST /orders`, `rate-limit-redis` store, `sanitizeText` XSS sanitizer.
+  - Per-user 1-time coupon enforcement (`CouponUsage`), COD anti-fraud guard (`>= 3` orders & `>= 50%` cancel rate), Seller Escrow (`pendingBalance` -> BullMQ auto-release), Customer Dispute escalation & Admin arbitration (`POST/PATCH /orders/:id/dispute`), `AuditLog` + `/admin/audit_logs`.
+  - **Jest + Supertest** automated test suite (`tests/security-and-utils.test.js`, `tests/api.e2e.test.js`).
+  - Frontend `ErrorBoundary`, `403 ForbiddenPage`, `404 NotFoundPage`, `ConfirmModal`, `SkeletonGrid`.
+- **P1 Admin, Seller & UX Completeness:**
+  - Edit Product + SKU Variants modal (`PATCH /products/:id`), Bulk CSV Import (`POST /products/bulk-import`) + template download.
+  - Admin User Management (`/admin/users`), CMS Site Settings (`/admin/settings`), Multi-sheet Excel Report (`exceljs`), VAT Invoice checkout option, Printable Invoice (`@media print`).
+  - Guest Cart (`localStorage` + auto-merge via `POST /cart/merge`), Self-service Account Anonymization (`DELETE /users/me`).
+  - Bilingual `i18n` (`VI`/`EN`), `USD`/`VND` currency toggle, Dark Mode (`[data-theme="dark"]`), and PWA (`manifest.webmanifest` + `sw.js`).
 
 ---
 
-## 2. Current Seeded Local State (Docker MongoDB `faxhion`)
-- **Admin Account:** `admin@faxhion.com` / `Admin@123` (`role: ADMIN`, owns `Faxhion Official` shop at `/shop/faxhion-official`)
-- **Sample Vouchers:** `WELCOME10` (10% off up to \$50), `SAVE20` (\$20 off orders ≥ \$100), `FREESHIP` (100% off shipping)
-- **Categories:** `men`, `women`, `kid`
-- **Products:** 28 active products (each with 10 Color×Size SKU variants)
-- **Flash Sale:** 1 active 24h Flash Sale with 4 products
+## 2. Current Seeded Local State & Verification Snapshot
+- **Docker Infra:** `faxhion-mongo` (Healthy, `rs0`), `faxhion-redis` (Running), `faxhion-mongo-express` (`:8081`).
+- **Admin Account:** `admin@faxhion.com` / `Admin@123` (`role: ADMIN`, owns `Faxhion Official` at `/shop/faxhion-official`).
+- **Sample Vouchers:** `WELCOME10`, `SAVE20`, `FREESHIP`.
+- **Data:** 28 active products (10 SKU variants each), 3 categories (`men`, `women`, `kid`), 1 active 24h Flash Sale.
 - **Image Uploads:** Intentionally kept on local Multer disk storage (`backend/upload/images/`) for now.
+- **Verified (2026-12-17):**
+  - `prisma db push`: synced all collections & indexes cleanly (`140ms`).
+  - `backend` Jest + Supertest: **2/2 suites, 10/10 tests PASSED** (`2.34s`).
+  - `frontend` Vite build: **344 modules transformed**, `3.85s`, 0 errors.
 
 ---
 
-## 3. Verification Snapshot
-- `backend`: Express app loads cleanly; Prisma 6 connected to local Docker MongoDB RS; Redis 7 connected; `orders`, `shops`, `flash-sales`, `coupons`, `analytics` verified live.
-- `frontend`: `vite build` passes cleanly (`263 modules transformed`, `1.46s`, 0 errors).
-
----
-
-## 4. Next Steps / Future Roadmap (When Resuming)
-1. **Production Readiness & Testing (Recommended Next):**
-   - Add `Jest + Supertest` Unit & E2E test suite for critical flows (Sub-Order splitting, SKU stock decrement/rollback, Flash Sale pricing, Voucher stacking, RMA refund, Payment Webhook HMAC).
-   - Add `Dockerfile` (backend & frontend), `docker-compose.prod.yml`, Nginx SSL reverse proxy config, and GitHub Actions CI.
-   - Add `AuditLog` model tracking Admin & Seller mutations.
-2. **Third-Party Production Integrations (When API Keys Ready):**
-   - Switch `backend/src/config/upload.js` + `uploads.controller.js` from local Multer disk to **Cloudinary / AWS S3 / Cloudflare R2**.
-   - Wire real **VNPay / MoMo / VietQR** checkout URL/QR generation into existing webhook flow.
-   - Wire real **SMTP / Resend** email delivery for OTP & order receipts + **Google OAuth**.
-3. **Scale & Growth (Optional):**
-   - **Meilisearch / Elasticsearch** for typo-tolerant search & facet counts.
-   - **Recently Viewed** products, recommendations, and **Loyalty Coins**.
+## 3. Remaining Roadmap (P2 & P3 — When Resuming)
+1. **P2 — Third-Party Live Integrations (requires production API keys):**
+   - Switch `backend/src/config/upload.js` + `uploads.controller.js` to **Cloudinary / AWS S3 / Cloudflare R2**.
+   - Wire real **SePay / Casso (VietQR)**, **VNPay**, **MoMo** payment links into existing HMAC webhook.
+   - Wire **GHN / GHTK** shipping API + **Resend / SMTP** real email delivery + **Google OAuth**.
+2. **P3 — Production Deploy, Scale & Growth:**
+   - `Dockerfile` (BE & FE), `docker-compose.prod.yml` (separate `api` & `worker`), Nginx SSL, GitHub Actions CI, automated MongoDB backup.
+   - Observability (`Pino` structured logs + `Sentry`), complete Swagger OpenAPI docs for all 18 modules, White-Label packaging.
+   - Discovery & AI: `RelatedProducts` by real category, `Recently Viewed`, `Meilisearch`, Loyalty Points, SEO Meta/OpenGraph/Sitemap, AI size/description assistant, optional TypeScript migration.

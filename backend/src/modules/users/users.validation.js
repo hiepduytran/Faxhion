@@ -1,4 +1,10 @@
 const { z } = require("zod");
+const { ROLES } = require("../../common/constants/enums");
+
+const adminUpdateUserSchema = z.object({
+  isActive: z.boolean().optional(),
+  role: z.enum(Object.values(ROLES)).optional(),
+});
 
 const updateProfileSchema = z.object({
   username: z.string().trim().min(2, "Username must be at least 2 characters").optional(),
@@ -30,4 +36,5 @@ module.exports = {
   updateProfileSchema,
   updateCheckoutInfoSchema,
   addressSchema,
+  adminUpdateUserSchema,
 };

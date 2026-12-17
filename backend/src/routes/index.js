@@ -14,6 +14,8 @@ const flashSalesRoutes = require("../modules/flash-sales/flash-sales.routes");
 const chatRoutes = require("../modules/chat/chat.routes");
 const notificationsRoutes = require("../modules/notifications/notifications.routes");
 const analyticsRoutes = require("../modules/analytics/analytics.routes");
+const settingsRoutes = require("../modules/settings/settings.routes");
+const auditLogsRoutes = require("../modules/audit-logs/audit-logs.routes");
 
 const router = express.Router();
 
@@ -32,5 +34,7 @@ router.use("/flash-sales", flashSalesRoutes);
 router.use("/chat", chatRoutes);
 router.use("/notifications", notificationsRoutes);
 router.use("/analytics", analyticsRoutes);
+router.use("/settings", settingsRoutes);
+router.use("/audit-logs", auditLogsRoutes);
 
 module.exports = router;

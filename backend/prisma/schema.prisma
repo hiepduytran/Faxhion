@@ -135,23 +135,34 @@ type ReturnRequest {
   resolvedAt     DateTime?
 }
 
+type VatInvoice {
+  companyName    String
+  taxCode        String
+  companyAddress String
+  email          String
+}
+
 model User {
-  id           String            @id @default(auto()) @map("_id") @db.ObjectId
-  username     String
-  avatar_url   String            @default("http://localhost:4000/images/default_avatar.jpg")
-  email        String            @unique
-  password     String
-  role         Role              @default(CUSTOMER)
-  isActive     Boolean           @default(true)
-  tokenVersion Int               @default(0)
-  phoneNumber  String            @default("")
-  address      String            @default("")
-  addresses    ShippingAddress[]
-  wishlist     Int[]             @default([])
-  cartData     Json              @default("{}")
-  date         DateTime          @default(now())
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
+  id               String            @id @default(auto()) @map("_id") @db.ObjectId
+  username         String
+  avatar_url       String            @default("http://localhost:4000/images/default_avatar.jpg")
+  email            String            @unique
+  password         String
+  role             Role              @default(CUSTOMER)
+  isActive         Boolean           @default(true)
+  tokenVersion     Int               @default(0)
+  phoneNumber      String            @default("")
+  address          String            @default("")
+  addresses        ShippingAddress[]
+  wishlist         Int[]             @default([])
+  cartData         Json              @default("{}")
+  cartUpdatedAt    DateTime?
+  totalOrdersCount Int               @default(0)
+  cancelCount      Int               @default(0)
+  anonymizedAt     DateTime?
+  date             DateTime          @default(now())
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
 
   @@index([role])
   @@map("users")
@@ -166,6 +177,8 @@ model Shop {
   description    String     @default("")
   logoUrl        String     @default("")
   commissionRate Float      @default(0.1)
+  escrowDays     Int        @default(3)
+  pendingBalance Float      @default(0)
   balance        Float      @default(0)
   totalEarned    Float      @default(0)
   status         ShopStatus @default(PENDING)
@@ -305,6 +318,12 @@ model Order {
   platformFee          Float              @default(0)
   sellerNetAmount      Float              @default(0)
   sellerSettled        Boolean            @default(false)
+  escrowReleaseAt      DateTime?
+  escrowReleased       Boolean            @default(false)
+  disputeStatus        String?
+  disputeReason        String?
+  disputeResolvedNote  String?
+  vatInvoice           VatInvoice?
   total                Float
   paymentMethod        PaymentMethod      @default(PAYPAL)
   paymentStatus        PaymentStatus      @default(unpaid)
@@ -379,4 +398,53 @@ model Counter {
   seq Int    @default(0)
 
   @@map("counters")
+}
+
+model CouponUsage {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  couponId   String   @db.ObjectId
+  couponCode String
+  userId     String   @db.ObjectId
+  usedAt     DateTime @default(now())
+
+  @@unique([couponId, userId])
+  @@index([userId])
+  @@map("coupon_usages")
+}
+
+model AuditLog {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  actorId    String?  @db.ObjectId
+  actorName  String   @default("System")
+  actorRole  String   @default("SYSTEM")
+  action     String
+  targetType String
+  targetId   String   @default("")
+  ip         String   @default("")
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@index([actorId])
+  @@map("audit_logs")
+}
+
+model SiteSetting {
+  id                    String   @id @map("_id")
+  siteName              String   @default("Faxhion")
+  logoUrl               String   @default("")
+  heroTitle             String   @default("New Collections For Everyone")
+  bankId                String   @default("MB")
+  bankAccount           String   @default("0865213404")
+  bankAccountName       String   @default("FAXHION MARKETPLACE")
+  defaultShippingFee    Float    @default(5)
+  freeShippingThreshold Float    @default(100)
+  defaultCommissionRate Float    @default(0.1)
+  defaultCurrency       String   @default("USD")
+  exchangeRateVnd       Float    @default(25000)
+  termsContent          String   @default("Standard Faxhion Marketplace Terms of Service.")
+  returnPolicyContent   String   @default("Returns accepted within 7 days of delivery with photo evidence.")
+  updatedAt             DateTime @updatedAt
+
+  @@map("site_settings")
 }

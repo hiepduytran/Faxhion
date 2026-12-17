@@ -66,6 +66,16 @@ const Checkout = () => {
   const [transferRef] = useState(
     () => `FX${Date.now().toString().slice(-8)}`
   );
+  const [idempotencyKey] = useState(
+    () => `ord_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
+  );
+  const [needVat, setNeedVat] = useState(false);
+  const [vatInvoice, setVatInvoice] = useState({
+    companyName: "",
+    taxCode: "",
+    companyAddress: "",
+    email: user.email || "",
+  });
   const [submitting, setSubmitting] = useState(false);
 
   const rawShippingFee = shopGroups.reduce((sum, g) => {
@@ -143,17 +153,21 @@ const Checkout = () => {
 
     setSubmitting(true);
     try {
-      const res = await ordersApi.create({
-        products,
-        address,
-        phoneNumber,
-        shippingCarrier,
-        paymentMethod,
-        paymentStatus: PAYMENT_STATUS.UNPAID,
-        couponCode: appliedCoupon?.code || undefined,
-        freeshipCouponCode: appliedFreeship?.code || undefined,
-        purchasedCartKeys,
-      });
+      const res = await ordersApi.create(
+        {
+          products,
+          address,
+          phoneNumber,
+          shippingCarrier,
+          paymentMethod,
+          paymentStatus: PAYMENT_STATUS.UNPAID,
+          couponCode: appliedCoupon?.code || undefined,
+          freeshipCouponCode: appliedFreeship?.code || undefined,
+          purchasedCartKeys,
+          vatInvoice: needVat && vatInvoice.companyName ? vatInvoice : undefined,
+        },
+        idempotencyKey
+      );
       removePurchasedKeysFromCart(purchasedCartKeys);
       toast.success(
         isBankTransfer
@@ -300,6 +314,48 @@ const Checkout = () => {
                 .filter(Boolean)
                 .join(" + ")}
               readOnly
+            />
+          </div>
+        )}
+
+        <div>
+          <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              checked={needVat}
+              onChange={(e) => setNeedVat(e.target.checked)}
+              style={{ width: "auto" }}
+            />
+            Request Company VAT Invoice
+          </label>
+        </div>
+
+        {needVat && (
+          <div style={{ display: "grid", gap: "8px", padding: "12px", border: "1px solid var(--fx-border)", borderRadius: "8px" }}>
+            <input
+              placeholder="Company Name"
+              value={vatInvoice.companyName}
+              onChange={(e) => setVatInvoice({ ...vatInvoice, companyName: e.target.value })}
+              required
+            />
+            <input
+              placeholder="Tax Code (MST)"
+              value={vatInvoice.taxCode}
+              onChange={(e) => setVatInvoice({ ...vatInvoice, taxCode: e.target.value })}
+              required
+            />
+            <input
+              placeholder="Company Address"
+              value={vatInvoice.companyAddress}
+              onChange={(e) => setVatInvoice({ ...vatInvoice, companyAddress: e.target.value })}
+              required
+            />
+            <input
+              type="email"
+              placeholder="Email to receive e-Invoice"
+              value={vatInvoice.email}
+              onChange={(e) => setVatInvoice({ ...vatInvoice, email: e.target.value })}
+              required
             />
           </div>
         )}

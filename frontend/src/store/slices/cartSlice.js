@@ -13,13 +13,39 @@ export function parseCartKey(key) {
   };
 }
 
+const GUEST_CART_KEY = "faxhion_guest_cart";
+
+function loadGuestCart() {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(GUEST_CART_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveGuestCart(items) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(GUEST_CART_KEY, JSON.stringify(items || {}));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 export const syncCartAndWishlist = createAsyncThunk(
   "cart/syncCartAndWishlist",
   async () => {
+    const guestItems = loadGuestCart();
+    const hasGuestItems = Object.values(guestItems).some((q) => Number(q) > 0);
     const [cart, wl] = await Promise.all([
-      cartApi.getCart(),
+      hasGuestItems ? cartApi.merge(guestItems) : cartApi.getCart(),
       usersApi.getWishlist(),
     ]);
+    if (hasGuestItems) {
+      saveGuestCart({});
+    }
     return {
       items: cart || {},
       wishlistIds: wl.wishlistIds || [],
@@ -83,11 +109,15 @@ export const applyCouponThunk = createAsyncThunk(
   }
 );
 
+const initialGuestCart = loadGuestCart();
+
 const cartSlice = createSlice({
   name: "cart",
   initialState: {
-    items: {},
-    selectedKeys: [],
+    items: initialGuestCart,
+    selectedKeys: Object.keys(initialGuestCart).filter(
+      (k) => Number(initialGuestCart[k]) > 0
+    ),
     wishlistIds: [],
     appliedCoupon: null,
     appliedFreeship: null,
@@ -157,6 +187,8 @@ const cartSlice = createSlice({
       .addCase(addToCartThunk.fulfilled, (state, action) => {
         if (action.payload.synced && action.payload.items) {
           state.items = action.payload.items;
+        } else {
+          saveGuestCart(state.items);
         }
       })
       .addCase(removeFromCartThunk.pending, (state, action) => {
@@ -175,6 +207,8 @@ const cartSlice = createSlice({
           state.selectedKeys = state.selectedKeys.filter(
             (k) => Number(action.payload.items[k]) > 0
           );
+        } else {
+          saveGuestCart(state.items);
         }
       })
       .addCase(toggleWishlistThunk.fulfilled, (state, action) => {

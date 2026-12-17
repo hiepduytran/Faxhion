@@ -43,8 +43,27 @@ const searchProductsQuerySchema = z.object({
   q: z.string().trim().optional().default(""),
 });
 
+const updateProductSchema = z.object({
+  name: z.string().trim().min(1).optional(),
+  image: z.string().trim().min(1).optional(),
+  images: z.array(z.string().trim().min(1)).optional(),
+  category: z.string().trim().toLowerCase().min(1).optional(),
+  sizes: z.array(z.enum(PRODUCT_SIZES)).optional(),
+  variants: z.array(variantSchema).optional(),
+  stock: z.coerce.number().int().min(0).optional(),
+  new_price: z.coerce.number().min(0).optional(),
+  old_price: z.coerce.number().min(0).optional(),
+  description: z.string().trim().optional(),
+});
+
+const bulkImportSchema = z.object({
+  items: z.array(createProductSchema).min(1).max(200),
+});
+
 module.exports = {
   createProductSchema,
+  updateProductSchema,
+  bulkImportSchema,
   listProductsQuerySchema,
   searchProductsQuerySchema,
 };

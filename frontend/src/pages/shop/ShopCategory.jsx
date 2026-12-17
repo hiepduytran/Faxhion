@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import "./CSS/ShopCategory.css";
 import Item from "@/components/shop/Item/Item";
+import SkeletonGrid from "@/components/common/SkeletonGrid";
 import { productsApi } from "@/lib/api/products.api";
 
 const PAGE_LIMIT = 8;
@@ -121,7 +122,7 @@ const ShopCategory = ({ banner, category }) => {
       </div>
 
       {loading ? (
-        <p style={{ textAlign: "center", padding: "40px" }}>Loading products...</p>
+        <SkeletonGrid count={PAGE_LIMIT} />
       ) : products.length === 0 ? (
         <p style={{ textAlign: "center", padding: "40px" }}>
           No products match your filters.

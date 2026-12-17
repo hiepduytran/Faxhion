@@ -13,7 +13,18 @@ const exportCsv = asyncHandler(async (_req, res) => {
   res.send(csv);
 });
 
+const exportExcel = asyncHandler(async (_req, res) => {
+  const buffer = await analyticsService.exportWorkbookBuffer();
+  res.setHeader(
+    "Content-Type",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  );
+  res.setHeader("Content-Disposition", 'attachment; filename="faxhion-report.xlsx"');
+  res.send(Buffer.from(buffer));
+});
+
 module.exports = {
   getOverview,
   exportCsv,
+  exportExcel,
 };

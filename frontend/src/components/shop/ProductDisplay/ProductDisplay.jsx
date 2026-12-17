@@ -40,10 +40,6 @@ const ProductDisplay = ({ product, reviews, totalReviews }) => {
     : Math.round(product.averageRating || 0);
 
   const addToCart = () => {
-    if (!isAuthenticated) {
-      toast.error("Please login to add items to your cart");
-      return;
-    }
     if (displayStock <= 0) {
       toast.error("Selected variant is out of stock");
       return;

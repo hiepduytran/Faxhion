@@ -47,6 +47,16 @@ const OrderManagement = lazy(() =>
 const ReviewManagement = lazy(() =>
   import("@/pages/admin/ReviewManagement/ReviewManagement")
 );
+const UserManagement = lazy(() =>
+  import("@/pages/admin/UserManagement/UserManagement")
+);
+const SiteSettings = lazy(() =>
+  import("@/pages/admin/SiteSettings/SiteSettings")
+);
+const AuditLogs = lazy(() =>
+  import("@/pages/admin/AuditLogs/AuditLogs")
+);
+const NotFoundPage = lazy(() => import("@/pages/common/NotFoundPage"));
 
 export function AppRouter() {
   return (
@@ -152,10 +162,13 @@ export function AppRouter() {
           <Route path="coupon_management" element={<CouponManagement />} />
           <Route path="order_management" element={<OrderManagement />} />
           <Route path="review_management" element={<ReviewManagement />} />
+          <Route path="users" element={<UserManagement />} />
+          <Route path="settings" element={<SiteSettings />} />
+          <Route path="audit_logs" element={<AuditLogs />} />
         </Route>
 
-        {/* Fallback */}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* 404 Not Found */}
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
   );

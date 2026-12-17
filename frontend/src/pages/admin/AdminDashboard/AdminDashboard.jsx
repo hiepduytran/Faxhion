@@ -24,6 +24,15 @@ const AdminDashboard = () => {
     }
   };
 
+  const handleExportExcel = async () => {
+    try {
+      await analyticsApi.downloadExcelReport();
+      toast.success("Excel report (.xlsx) exported");
+    } catch (err) {
+      toast.error(err.message || "Failed to export Excel");
+    }
+  };
+
   if (loading) return <div className="admin-panel-card">Loading analytics...</div>;
   if (!data) return <div className="admin-panel-card">No analytics available.</div>;
 
@@ -34,9 +43,14 @@ const AdminDashboard = () => {
     <div className="admin-panel-card">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
         <h1 style={{ margin: 0 }}>Marketplace Analytics Dashboard</h1>
-        <button type="button" className="admin-primary-btn" onClick={handleExport}>
-          Export Orders CSV
-        </button>
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+          <button type="button" className="admin-primary-btn" onClick={handleExport}>
+            Export CSV
+          </button>
+          <button type="button" className="admin-primary-btn" onClick={handleExportExcel} style={{ background: "#059669" }}>
+            Export Excel (.xlsx)
+          </button>
+        </div>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "14px", marginBottom: "28px" }}>
