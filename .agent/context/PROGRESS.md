@@ -60,10 +60,21 @@
 - **Frontend (`frontend/`):** Migrated all 93 source files in `src/` to `.ts` / `.tsx` + `vite.config.ts`, added `tsconfig.json`, `tsconfig.node.json`, `src/vite-env.d.ts`, `src/types/index.ts`, typed Redux Toolkit store (`RootState`, `AppDispatch`), typed hooks & API clients, updated `tailwind.config.js` content glob (`*.{js,jsx,ts,tsx}`), and updated `npm run build` to run `tsc --noEmit && vite build`.
 - **Backend (`backend/`):** Migrated all 84 files in `src/` and `tests/` to `.ts`, added `tsconfig.json` (`moduleDetection: "force"`, `outDir: "dist"`), `src/types/express.d.ts` (Express `Request` augmentation), `jest.config.cjs` (`ts-jest`), and updated scripts to use `tsx watch src/server.ts`, `tsc` build, and `tsx src/scripts/*.ts`.
 
+### Milestone 9 — Cloudinary CDN, Payment Simplification & Cloud PaaS Production Deploy
+- **Cloudinary-Only Media Storage:** Replaced local Multer disk storage with `multer.memoryStorage()` + Cloudinary `upload_stream` (`f_auto, q_auto`) into `faxhion/products`, `faxhion/avatars`, `faxhion/reviews`; removed `backend/upload/` completely and uploaded 30 curated fashion & portrait seed images to Cloudinary.
+- **Payment Simplification:** Removed legacy `PAYPAL`, `VNPAY`, `MOMO` options — kept clean **VietQR** (dynamic bank settings from `SiteSettings` API + HMAC-SHA256 webhook ready) and **COD** (with anti-fraud guard).
+- **One-Command Full Seed (`npm run seed:all`):** Created `backend/src/scripts/seed-all.ts` to reset & populate all 16 collections cleanly on both local Docker MongoDB and MongoDB Atlas.
+- **Production Cloud PaaS Deploy (LIVE):**
+  - Added `app.set("trust proxy", 1)`, Upstash `rediss://` TLS + username support in Redis & BullMQ, `RUN_WORKER` guard in `server.ts`, `frontend/vercel.json` SPA rewrites, and root `.gitignore`.
+  - **Live Frontend (Vercel):** `https://faxhion.vercel.app`
+  - **Live Backend (Render):** `https://faxhion-api.onrender.com` (Swagger: `/api/docs`, Health: `/api/v1/health`)
+  - **Cloud Infra:** MongoDB Atlas (`faxhion`) + Upstash Redis (`rediss://`) + Cloudinary CDN.
+
 ---
 
-## 2. Current Seeded Local State & Verification Snapshot
-- **Docker Infra:** `faxhion-mongo` (Healthy, `rs0`, `:27017`), `faxhion-redis` (Running, `:6379`), `faxhion-mongo-express` (Running, `:8081`).
+## 2. Current Seeded State & Verification Snapshot
+- **Live Production:** FE `https://faxhion.vercel.app` ↔ BE `https://faxhion-api.onrender.com` ↔ MongoDB Atlas + Upstash Redis + Cloudinary.
+- **Local Docker Infra:** `faxhion-mongo` (`rs0`, `:27017`), `faxhion-redis` (`:6379`), `faxhion-mongo-express` (`:8081`).
 - **One-Command Full Reset & Seed (`npm run seed:all` -> `backend/src/scripts/seed-all.ts`):**
   - **Demo Accounts:**
     - Admin: `admin@faxhion.com` / `Admin@123` (`Faxhion Official`)
@@ -71,14 +82,11 @@
     - Seller 2: `boutique@faxhion.com` / `Seller@123` (`Luxe Minimalist Studio`)
     - Customer 1: `customer@faxhion.com` / `Customer@123` (2 saved addresses, wishlist, sample cart)
     - Customer 2: `linh@faxhion.com` / `Customer@123`
-  - **Catalog & Operations Data:** 3 Active Shops, 4 Categories (`women`, `men`, `kid`, `accessories`), 24 Products (real local images + SKU variants + 2 low-stock alerts), 1 active 48h Flash Sale (6 items), 5 Vouchers (`WELCOME10`, `SAVE20`, `FREESHIP`, `URBAN15`, `LUXE10`), 6 Orders (Completed + VAT, Multi-Shop Sub-Order pair, Delivered + pending RMA, Shipped, Confirmed, Pending COD), 8 Reviews (7 approved + 1 pending + shop replies), 2 Payouts (1 PAID, 1 PENDING), 3 Chat messages, 4 Notifications, 3 AuditLogs, default SiteSetting.
-- **Image Uploads:** 100% **Cloudinary CDN** (`multer.memoryStorage()` + `upload_stream` with `f_auto, q_auto`; local `backend/upload/` disk storage completely removed).
-- **Cloud PaaS Deploy Ready:** `trust proxy` enabled, Upstash `rediss://` TLS + username support in Redis & BullMQ, `RUN_WORKER` flag respected in `server.ts`, `frontend/vercel.json` SPA rewrites configured.
+  - **Catalog & Operations Data:** 3 Active Shops, 4 Categories (`women`, `men`, `kid`, `accessories`), 24 Products (curated Cloudinary CDN images + SKU variants + 2 low-stock alerts), 1 active 48h Flash Sale (6 items), 5 Vouchers (`WELCOME10`, `SAVE20`, `FREESHIP`, `URBAN15`, `LUXE10`), 6 Orders (`VIETQR` & `COD` across Completed+VAT, Multi-Shop Sub-Order pair, Delivered+RMA, Shipped, Confirmed, Pending COD), 8 Reviews, 2 Payouts, 3 Chat messages, 4 Notifications, 3 AuditLogs, default SiteSetting.
 - **Verified (2026-12-18):**
-  - `frontend` `tsc --noEmit`: **0 errors**; `vite build`: **3249 modules transformed**, `8.89s`, 0 errors.
-  - `backend` `tsc` (`dist/` build): **0 errors** across all `.ts` files.
-  - `backend` `npm run seed:all`: cleared & seeded all 16 collections cleanly.
-  - `backend` Jest + Supertest (`ts-jest`): **2/2 suites, 10/10 tests PASSED** on freshly seeded DB.
+  - `frontend` `tsc --noEmit`: **0 errors**; `vite build`: **3249 modules**, 0 errors; deployed live on Vercel.
+  - `backend` `tsc` (`dist/` build): **0 errors**; Jest + Supertest (`ts-jest`): **2/2 suites, 10/10 tests PASSED**; deployed live on Render.
+  - MongoDB Atlas synced via `prisma db push` + `npm run seed:all`.
 
 ---
 

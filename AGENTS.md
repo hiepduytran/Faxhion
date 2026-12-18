@@ -14,18 +14,18 @@
   - Start local infra (MongoDB RS + Redis + Mongo Express): `docker compose up -d`
   - Generate Prisma client / Push schema: `npm run prisma:generate` / `npm run prisma:push`
   - Open Prisma Studio: `npm run prisma:studio`
-  - Seed admin user: `npm run seed:admin`
-  - Seed categories, vouchers, flagship shop, variants & flash sale: `npm run seed:catalog`
-  - Run Unit & E2E tests (Jest + Supertest): `npm test`
-  - Dev server: `npm run dev`
+  - Reset & seed full demo dataset (5 users, 3 shops, 24 Cloudinary products, Flash Sale, 5 vouchers, 6 orders, reviews, payouts, chat): `npm run seed:all`
+  - Typecheck / Build (`dist/`): `npm run typecheck` / `npm run build`
+  - Run Unit & E2E tests (Jest + `ts-jest` + Supertest): `npm test`
+  - Dev server (`tsx watch`): `npm run dev`
 - **Frontend (`cd frontend`):**
   - Dev server: `npm run dev`
-  - Production build: `npm run build`
+  - Typecheck / Production build (`tsc --noEmit && vite build`): `npm run typecheck` / `npm run build`
   - Preview build: `npm run preview`
 
 ## 4. Non-Negotiable Architecture Rules
-1. **Strict 2-Folder Independence:** Keep `backend/` and `frontend/` 100% independent (no cross-folder imports). Keep shared constants/enums synchronized between `backend/src/common/constants/enums.js` and `frontend/src/constants/enums.js`.
-2. **Modular Domain-Driven Backend:** Every feature lives in `backend/src/modules/<domain>/` with clear separation: `*.validation.js`, `*.service.js`, `*.controller.js`, `*.routes.js`, backed by `backend/prisma/schema.prisma`. Keep business logic inside services, never in controllers.
-3. **Centralized Frontend API Layer:** Never call raw `fetch("http://localhost:4000/...")` in components. All HTTP calls must go through `frontend/src/lib/api/*.api.js` using `apiClient`.
+1. **Strict 2-Folder Independence:** Keep `backend/` and `frontend/` 100% independent (no cross-folder imports). Keep shared constants/enums synchronized between `backend/src/common/constants/enums.ts` and `frontend/src/constants/enums.ts`.
+2. **Modular Domain-Driven Backend:** Every feature lives in `backend/src/modules/<domain>/` with clear separation: `*.validation.ts`, `*.service.ts`, `*.controller.ts`, `*.routes.ts`, backed by `backend/prisma/schema.prisma`. Keep business logic inside services, never in controllers.
+3. **Centralized Frontend API Layer:** Never call raw `fetch("http://localhost:4000/...")` in components. All HTTP calls must go through `frontend/src/lib/api/*.api.ts` using `apiClient`.
 4. **Role-Based Access Control:** Admin endpoints require `authenticate` + `authorizeRoles(ROLES.ADMIN)`, Seller endpoints require `authorizeRoles(ROLES.SELLER, ROLES.ADMIN)`, and `/admin/*` routes are wrapped in `<ProtectedRoute requiredRole={ROLES.ADMIN}>` on the frontend (rendering `403 ForbiddenPage` on mismatch).
 5. **Transaction, Anti-Fraud & Audit Safety:** Multi-step state mutations (checkout Sub-Order splitting, variant stock decrement, Flash Sale slot increment, per-user `CouponUsage` enforcement, Escrow `pendingBalance` settlement, RMA/Dispute refund & stock restore, seller payout deduction) MUST execute inside `prisma.$transaction(async (tx) => ...)` and log sensitive Admin/Seller actions via `logAudit`.
