@@ -145,7 +145,7 @@ type VatInvoice {
 model User {
   id               String            @id @default(auto()) @map("_id") @db.ObjectId
   username         String
-  avatar_url       String            @default("http://localhost:4000/images/default_avatar.jpg")
+  avatar_url       String            @default("https://res.cloudinary.com/cbt80w6d/image/upload/v1797602539/faxhion/seed/avatars/avatar_default.jpg")
   email            String            @unique
   password         String
   role             Role              @default(CUSTOMER)

@@ -2,22 +2,26 @@
   "name": "faxhion-backend",
   "version": "2.1.0",
   "description": "Faxhion E-Commerce Enterprise Backend API (Express + Prisma + MongoDB)",
-  "main": "src/server.js",
+  "main": "dist/server.js",
   "scripts": {
-    "dev": "nodemon src/server.js",
-    "start": "node src/server.js",
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/server.js",
     "test": "jest --runInBand --forceExit",
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",
     "prisma:studio": "prisma studio",
-    "seed:admin": "node src/scripts/seed-admin.js",
-    "seed:catalog": "node src/scripts/seed-catalog.js",
-    "db:sync-atlas": "node src/scripts/sync-from-atlas.js"
+    "seed:admin": "tsx src/scripts/seed-admin.ts",
+    "seed:catalog": "tsx src/scripts/seed-catalog.ts",
+    "seed:all": "tsx src/scripts/seed-all.ts",
+    "db:sync-atlas": "tsx src/scripts/sync-from-atlas.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.6.0",
     "bcryptjs": "^2.4.3",
     "bullmq": "^5.34.0",
+    "cloudinary": "^2.5.1",
     "cookie-parser": "^1.4.6",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
@@ -36,10 +40,25 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cookie-parser": "^1.4.7",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/jest": "^29.5.14",
+    "@types/jsonwebtoken": "^9.0.7",
+    "@types/morgan": "^1.9.9",
+    "@types/multer": "^1.4.12",
+    "@types/node": "^22.10.1",
+    "@types/supertest": "^6.0.2",
+    "@types/swagger-jsdoc": "^6.0.4",
+    "@types/swagger-ui-express": "^4.1.7",
     "jest": "^29.7.0",
     "mongodb": "^6.15.0",
     "nodemon": "^3.1.4",
     "prisma": "^6.6.0",
-    "supertest": "^7.0.0"
+    "supertest": "^7.0.0",
+    "ts-jest": "^29.2.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
   }
 }

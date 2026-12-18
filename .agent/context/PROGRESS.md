@@ -1,7 +1,7 @@
 # Faxhion Marketplace — Project Progress & Handoff
 
-> **Last Updated:** 2026-12-17
-> **Status:** Enterprise Architecture + Multi-Vendor Marketplace (Tiers 1–3) + **P0 & P1 Commercial Readiness** + **Lazada UI/UX Refactor (Ant Design 5 + Tailwind CSS)** completed and verified.
+> **Last Updated:** 2026-12-18
+> **Status:** Enterprise Architecture + Multi-Vendor Marketplace (Tiers 1–3) + **P0 & P1 Commercial Readiness** + **Lazada UI/UX (AntD 5 + Tailwind)** + **Full-Stack TypeScript Migration** completed and verified.
 
 ---
 
@@ -56,18 +56,29 @@
 - Refactored 100% of Storefront, Seller Center, Auth/Profile/Chat/Orders, Common (403/404/ConfirmModal/SkeletonGrid), and Admin Portal (AntD `Layout` + collapsible `#0F146D` `Sider` + `Menu` + `Table`/`Card`/`Statistic`/`Modal`) to Ant Design 5 + Tailwind CSS.
 - Upgraded `RelatedProducts` to fetch category-matched items (`category` + `currentProductId`).
 
+### Milestone 8 — Full-Stack TypeScript Migration (`frontend/` & `backend/`)
+- **Frontend (`frontend/`):** Migrated all 93 source files in `src/` to `.ts` / `.tsx` + `vite.config.ts`, added `tsconfig.json`, `tsconfig.node.json`, `src/vite-env.d.ts`, `src/types/index.ts`, typed Redux Toolkit store (`RootState`, `AppDispatch`), typed hooks & API clients, updated `tailwind.config.js` content glob (`*.{js,jsx,ts,tsx}`), and updated `npm run build` to run `tsc --noEmit && vite build`.
+- **Backend (`backend/`):** Migrated all 84 files in `src/` and `tests/` to `.ts`, added `tsconfig.json` (`moduleDetection: "force"`, `outDir: "dist"`), `src/types/express.d.ts` (Express `Request` augmentation), `jest.config.cjs` (`ts-jest`), and updated scripts to use `tsx watch src/server.ts`, `tsc` build, and `tsx src/scripts/*.ts`.
+
 ---
 
 ## 2. Current Seeded Local State & Verification Snapshot
-- **Docker Infra:** `faxhion-mongo` (Healthy, `rs0`), `faxhion-redis` (Running), `faxhion-mongo-express` (`:8081`).
-- **Admin Account:** `admin@faxhion.com` / `Admin@123` (`role: ADMIN`, owns `Faxhion Official` at `/shop/faxhion-official`).
-- **Sample Vouchers:** `WELCOME10`, `SAVE20`, `FREESHIP`.
-- **Data:** 28 active products (10 SKU variants each), 3 categories (`men`, `women`, `kid`), 1 active 24h Flash Sale.
-- **Image Uploads:** Intentionally kept on local Multer disk storage (`backend/upload/images/`) for now.
-- **Verified (2026-12-17):**
-  - `prisma db push`: synced all collections & indexes cleanly (`140ms`).
-  - `backend` Jest + Supertest: **2/2 suites, 10/10 tests PASSED** (`2.34s`).
-  - `frontend` Vite build (AntD 5 + Tailwind CSS): **3249 modules transformed**, `10.51s`, 0 errors.
+- **Docker Infra:** `faxhion-mongo` (Healthy, `rs0`, `:27017`), `faxhion-redis` (Running, `:6379`), `faxhion-mongo-express` (Running, `:8081`).
+- **One-Command Full Reset & Seed (`npm run seed:all` -> `backend/src/scripts/seed-all.ts`):**
+  - **Demo Accounts:**
+    - Admin: `admin@faxhion.com` / `Admin@123` (`Faxhion Official`)
+    - Seller 1: `seller@faxhion.com` / `Seller@123` (`Urban Streetwear VN`)
+    - Seller 2: `boutique@faxhion.com` / `Seller@123` (`Luxe Minimalist Studio`)
+    - Customer 1: `customer@faxhion.com` / `Customer@123` (2 saved addresses, wishlist, sample cart)
+    - Customer 2: `linh@faxhion.com` / `Customer@123`
+  - **Catalog & Operations Data:** 3 Active Shops, 4 Categories (`women`, `men`, `kid`, `accessories`), 24 Products (real local images + SKU variants + 2 low-stock alerts), 1 active 48h Flash Sale (6 items), 5 Vouchers (`WELCOME10`, `SAVE20`, `FREESHIP`, `URBAN15`, `LUXE10`), 6 Orders (Completed + VAT, Multi-Shop Sub-Order pair, Delivered + pending RMA, Shipped, Confirmed, Pending COD), 8 Reviews (7 approved + 1 pending + shop replies), 2 Payouts (1 PAID, 1 PENDING), 3 Chat messages, 4 Notifications, 3 AuditLogs, default SiteSetting.
+- **Image Uploads:** 100% **Cloudinary CDN** (`multer.memoryStorage()` + `upload_stream` with `f_auto, q_auto`; local `backend/upload/` disk storage completely removed).
+- **Cloud PaaS Deploy Ready:** `trust proxy` enabled, Upstash `rediss://` TLS + username support in Redis & BullMQ, `RUN_WORKER` flag respected in `server.ts`, `frontend/vercel.json` SPA rewrites configured.
+- **Verified (2026-12-18):**
+  - `frontend` `tsc --noEmit`: **0 errors**; `vite build`: **3249 modules transformed**, `8.89s`, 0 errors.
+  - `backend` `tsc` (`dist/` build): **0 errors** across all `.ts` files.
+  - `backend` `npm run seed:all`: cleared & seeded all 16 collections cleanly.
+  - `backend` Jest + Supertest (`ts-jest`): **2/2 suites, 10/10 tests PASSED** on freshly seeded DB.
 
 ---
 

@@ -1,8 +1,8 @@
 # Faxhion — Enterprise Multi-Vendor E-Commerce Marketplace
 
 Full-stack fashion marketplace architected into **2 completely independent projects** with commercial-grade patterns:
-- **`backend/`** — Express 4 + Node.js + **Prisma ORM 6** + **MongoDB 7 (Docker Replica Set)** + **Redis 7** + **BullMQ** + **Socket.io** + **Jest/Supertest**
-- **`frontend/`** — React 18 + **Vite 5** (lazy-loaded + PWA) + **Ant Design 5** + **Tailwind CSS v3** (Lazada-inspired UI/UX) + **Redux Toolkit** + **TanStack Query** + **Zod** unifying **Storefront**, **Seller Center**, and **Admin Portal**
+- **`backend/`** — **TypeScript** + Express 4 + Node.js (`tsx`/`tsc`) + **Prisma ORM 6** + **MongoDB 7 (Docker Replica Set)** + **Redis 7** + **BullMQ** + **Socket.io** + **Jest (`ts-jest`)/Supertest**
+- **`frontend/`** — **TypeScript** + React 18 + **Vite 5** (lazy-loaded + PWA) + **Ant Design 5** + **Tailwind CSS v3** (Lazada-inspired UI/UX) + **Redux Toolkit** + **TanStack Query** + **Zod** unifying **Storefront**, **Seller Center**, and **Admin Portal**
 
 ---
 
