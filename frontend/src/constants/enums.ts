@@ -30,9 +30,6 @@ export const ORDER_STATUS = {
 
 export const PAYMENT_METHOD = {
   COD: "COD",
-  PAYPAL: "PAYPAL",
-  VNPAY: "VNPAY",
-  MOMO: "MOMO",
   VIETQR: "VIETQR",
 } as const;
 

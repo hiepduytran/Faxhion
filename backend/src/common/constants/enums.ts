@@ -29,9 +29,6 @@ const ORDER_STATUS = Object.freeze({
 
 const PAYMENT_METHOD = Object.freeze({
   COD: "COD",
-  PAYPAL: "PAYPAL",
-  VNPAY: "VNPAY",
-  MOMO: "MOMO",
   VIETQR: "VIETQR",
 });
 

@@ -38,9 +38,6 @@ enum OrderStatus {
 
 enum PaymentMethod {
   COD
-  PAYPAL
-  VNPAY
-  MOMO
   VIETQR
 }
 
@@ -325,7 +322,7 @@ model Order {
   disputeResolvedNote  String?
   vatInvoice           VatInvoice?
   total                Float
-  paymentMethod        PaymentMethod      @default(PAYPAL)
+  paymentMethod        PaymentMethod      @default(VIETQR)
   paymentStatus        PaymentStatus      @default(unpaid)
   paymentTransactionId String?
   shippingCarrier      ShippingCarrier    @default(STANDARD)

@@ -24,22 +24,17 @@ import { useShop } from "@/hooks/useShop";
 import { useI18n } from "@/hooks/useI18n";
 import { ordersApi } from "@/lib/api/orders.api";
 import { usersApi } from "@/lib/api/users.api";
+import { settingsApi } from "@/lib/api/settings.api";
 import {
   PAYMENT_METHOD,
   PAYMENT_STATUS,
   SHIPPING_CARRIER,
 } from "@/constants/enums";
 
-const BANK_ID = import.meta.env.VITE_BANK_ID || "MB";
-const BANK_ACCOUNT = import.meta.env.VITE_BANK_ACCOUNT || "0865213404";
-const BANK_ACCOUNT_NAME =
+const DEFAULT_BANK_ID = import.meta.env.VITE_BANK_ID || "MB";
+const DEFAULT_BANK_ACCOUNT = import.meta.env.VITE_BANK_ACCOUNT || "0865213404";
+const DEFAULT_BANK_ACCOUNT_NAME =
   import.meta.env.VITE_BANK_ACCOUNT_NAME || "FAXHION MARKETPLACE";
-
-const TRANSFER_METHODS = new Set<string>([
-  PAYMENT_METHOD.VIETQR,
-  PAYMENT_METHOD.VNPAY,
-  PAYMENT_METHOD.MOMO,
-]);
 
 const Checkout = () => {
   const navigate = useNavigate();
@@ -98,6 +93,12 @@ const Checkout = () => {
     companyAddress: "",
     email: user.email || "",
   });
+  const [bankConfig, setBankConfig] = useState({
+    bankId: DEFAULT_BANK_ID,
+    bankAccount: DEFAULT_BANK_ACCOUNT,
+    bankAccountName: DEFAULT_BANK_ACCOUNT_NAME,
+    exchangeRateVnd: 25000,
+  });
   const [submitting, setSubmitting] = useState(false);
 
   const rawShippingFee = shopGroups.reduce((sum, g) => {
@@ -116,14 +117,28 @@ const Checkout = () => {
     Math.round((getFinalCartAmount() + shippingFee) * 100) / 100
   );
 
-  const amountVnd = Math.round(amount * 25000);
-  const vietQrUrl = `https://img.vietqr.io/image/${BANK_ID}-${BANK_ACCOUNT}-compact2.png?amount=${amountVnd}&addInfo=${encodeURIComponent(
+  const amountVnd = Math.round(amount * bankConfig.exchangeRateVnd);
+  const vietQrUrl = `https://img.vietqr.io/image/${bankConfig.bankId}-${bankConfig.bankAccount}-compact2.png?amount=${amountVnd}&addInfo=${encodeURIComponent(
     transferRef
-  )}&accountName=${encodeURIComponent(BANK_ACCOUNT_NAME)}`;
+  )}&accountName=${encodeURIComponent(bankConfig.bankAccountName)}`;
 
-  const isBankTransfer = TRANSFER_METHODS.has(paymentMethod);
+  const isBankTransfer = paymentMethod === PAYMENT_METHOD.VIETQR;
 
   useEffect(() => {
+    settingsApi
+      .getPublic()
+      .then((s) => {
+        if (s) {
+          setBankConfig({
+            bankId: s.bankId || DEFAULT_BANK_ID,
+            bankAccount: s.bankAccount || DEFAULT_BANK_ACCOUNT,
+            bankAccountName: s.bankAccountName || DEFAULT_BANK_ACCOUNT_NAME,
+            exchangeRateVnd: Number(s.exchangeRateVnd) || 25000,
+          });
+        }
+      })
+      .catch(() => {});
+
     usersApi
       .listAddresses()
       .then((list) => {
@@ -378,21 +393,13 @@ const Checkout = () => {
               onChange={(e) => setPaymentMethod(e.target.value)}
               className="w-full grid grid-cols-1 sm:grid-cols-2 gap-3"
             >
-              <Radio.Button value={PAYMENT_METHOD.VIETQR} className="h-auto py-2.5 rounded">
+              <Radio.Button value={PAYMENT_METHOD.VIETQR} className="h-auto py-3 rounded">
                 <div className="font-semibold">Bank Transfer (VietQR)</div>
-                <div className="text-xs text-slate-500">Instant QR scan</div>
+                <div className="text-xs text-slate-500">Scan QR code with any Vietnamese bank app</div>
               </Radio.Button>
-              <Radio.Button value={PAYMENT_METHOD.VNPAY} className="h-auto py-2.5 rounded">
-                <div className="font-semibold">VNPay Transfer</div>
-                <div className="text-xs text-slate-500">Unified banking transfer</div>
-              </Radio.Button>
-              <Radio.Button value={PAYMENT_METHOD.MOMO} className="h-auto py-2.5 rounded">
-                <div className="font-semibold">MoMo Transfer</div>
-                <div className="text-xs text-slate-500">E-Wallet bank transfer</div>
-              </Radio.Button>
-              <Radio.Button value={PAYMENT_METHOD.COD} className="h-auto py-2.5 rounded">
+              <Radio.Button value={PAYMENT_METHOD.COD} className="h-auto py-3 rounded">
                 <div className="font-semibold">Cash on Delivery (COD)</div>
-                <div className="text-xs text-slate-500">Pay when you receive</div>
+                <div className="text-xs text-slate-500">Pay cash when you receive your package</div>
               </Radio.Button>
             </Radio.Group>
 
@@ -405,14 +412,14 @@ const Checkout = () => {
                 />
                 <div className="space-y-1.5 text-sm text-slate-700 dark:text-slate-300">
                   <div className="font-bold text-[#0F146D] dark:text-[#2ABBE8] flex items-center gap-1.5">
-                    <QrcodeOutlined /> Transfer Instructions ({paymentMethod})
+                    <QrcodeOutlined /> VietQR Transfer Instructions
                   </div>
                   <div>
-                    Bank: <strong>{BANK_ID}</strong> · Account:{" "}
-                    <strong>{BANK_ACCOUNT}</strong>
+                    Bank: <strong>{bankConfig.bankId}</strong> · Account:{" "}
+                    <strong>{bankConfig.bankAccount}</strong>
                   </div>
                   <div>
-                    Account Name: <strong>{BANK_ACCOUNT_NAME}</strong>
+                    Account Name: <strong>{bankConfig.bankAccountName}</strong>
                   </div>
                   <div>
                     Amount: <strong className="text-[#F57224]">{formatPrice(amount)}</strong>{" "}

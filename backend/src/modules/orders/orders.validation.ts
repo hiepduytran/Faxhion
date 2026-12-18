@@ -27,7 +27,7 @@ const createOrderSchema = z.object({
   products: z.array(orderProductSchema).min(1, "Order must contain at least one product"),
   address: z.string().trim().min(1, "Address is required"),
   phoneNumber: z.union([z.string(), z.number()]).transform((v) => String(v).trim()),
-  paymentMethod: z.enum(Object.values(PAYMENT_METHOD)).optional().default(PAYMENT_METHOD.PAYPAL),
+  paymentMethod: z.enum(Object.values(PAYMENT_METHOD)).optional().default(PAYMENT_METHOD.VIETQR),
   paymentStatus: z.enum(Object.values(PAYMENT_STATUS)).optional(),
   paymentTransactionId: z.string().trim().optional(),
   shippingCarrier: z
